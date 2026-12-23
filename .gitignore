@@ -1,0 +1,4 @@
+# Backups exportados têm seus dados financeiros: nunca subir
+folego-*.json
+*.json
+node_modules/

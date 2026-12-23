@@ -1,0 +1,10 @@
+@font-face{font-family:'Bricolage Grotesque';src:url(fonts/bricolage.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format('woff2');font-weight:300 900;font-display:swap}
+body{margin:0;background:#E9EEF4}
+a{color:#17407E}a:hover{color:#10233A}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2F6FE0;outline-offset:2px}
+.row:hover{background:#F1F5FA}
+.tl{display:grid;grid-template-columns:176px minmax(0,1fr)}
+.tl-in{min-width:1040px}
+.tl-left{position:sticky;left:0;z-index:2;background:#FFFFFF}
+@media (max-width:640px){.tl{grid-template-columns:124px minmax(0,1fr)}.tl-in{min-width:988px}.wrap{padding:16px!important}.big{font-size:32px!important}.add{width:100%}}
