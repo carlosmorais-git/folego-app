@@ -2,3 +2,4 @@
 folego-*.json
 *.json
 node_modules/
+CLAUDE/

@@ -7,4 +7,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tl{display:grid;grid-template-columns:176px minmax(0,1fr)}
 .tl-in{min-width:1040px}
 .tl-left{position:sticky;left:0;z-index:2;background:#FFFFFF}
-@media (max-width:640px){.tl{grid-template-columns:124px minmax(0,1fr)}.tl-in{min-width:988px}.wrap{padding:16px!important}.big{font-size:32px!important}.add{width:100%}}
+.mob{display:none}
+@media (max-width:1199px){.desk{display:none}.mob{display:flex}}
+@media (max-width:640px){.wrap{padding:16px!important}.big{font-size:32px!important}.add{width:100%}}

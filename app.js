@@ -213,9 +213,17 @@ class App extends Component {
     const iT = top(income / max), lT = top(income * limit / 100 / max);
     const span = (x) => {
       const a = Math.max(x.start, base) - base, z = Math.min(x.end, base + 11) - base, visible = a <= z;
-      return { visible, hidden: !visible, col: (a + 1) + ' / ' + (z + 2) };
+      return { visible, hidden: !visible, col: (a + 1) + ' / ' + (z + 2),
+        range: x.start === x.end ? mShort(x.end) : x.start <= base ? 'até ' + mShort(x.end) : mShort(x.start) + ' a ' + mShort(x.end) };
     };
-    const bonuses = of('income').filter((x) => x.end >= base).sort((a, b) => a.start - b.start);
+    const bonuses = of('income').filter((x) => x.end >= base).sort((a, b) => a.start - b.start).map((x) => Object.assign(span(x), {
+      name: x.name, info: '+ ' + brl0(x.value) + (x.end > x.start ? ' por mês' : ''), until: x.end > x.start ? 'até ' + mShort(x.end) : mShort(x.end),
+      outside: 'Começa em ' + mName(x.start), edit: () => this.openForm('income', x), editLabel: 'Editar renda extra ' + x.name, chipBg: '#BFE5DB', chipFg: '#0E4A3D' }));
+    const debtRows = debts.map((x) => {
+      const k = nLeft(x);
+      return Object.assign(span(x), { name: x.name, info: k ? brl0(x.value) + ' × ' + k : 'Quitada', until: 'até ' + mShort(x.end),
+        outside: x.end < base ? 'Terminou em ' + mName(x.end) : 'Começa em ' + mName(x.start), edit: () => this.openForm('debt', x), editLabel: 'Editar dívida ' + x.name, chipBg: '#F6CDB4', chipFg: '#6B2A08' });
+    });
     const f = form || { name: '', value: '', sm: '0', sy: '', em: '0', ey: '' };
     const n = Number(f.ey) * 12 + Number(f.em) - Number(f.sy) * 12 - Number(f.sm) + 1, v = parse(f.value);
 
@@ -231,28 +239,22 @@ class App extends Component {
       headline, subline, incomeText, limit, hasIncome,
       incomeNote: r.bonus ? 'Com renda extra, ' + mName(r.m) + ' fica em ' + brl(r.inc) + '.' : 'Mude o valor e todos os meses são recalculados.',
       addIncome: () => this.openForm('income'),
-      bonuses: bonuses.map((x) => Object.assign(span(x), { name: x.name, info: '+ ' + brl0(x.value) + (x.end > x.start ? ' por mês' : ''), until: x.end > x.start ? 'até ' + mShort(x.end) : mShort(x.end),
-        outside: 'Começa em ' + mName(x.start), edit: () => this.openForm('income', x), editLabel: 'Editar renda extra ' + x.name })),
+      bonuses, debts: debtRows, spans: bonuses.concat(debtRows),
       hasExample: !!data.exIncome || items.some((x) => x.ex),
       clearExample: () => this.put({ items: items.filter((x) => !x.ex), income: data.exIncome ? 0 : income, exIncome: false }, { incomeText: data.exIncome ? '' : incomeText, sel: 0 }),
       setIncome: (e) => this.put({ income: parse(e.target.value), exIncome: false }, { incomeText: e.target.value }),
       fmtIncome: () => this.setState({ incomeText: income ? num(income) : '' }),
       setLimit: (e) => this.put({ limit: Number(e.target.value) }),
       incomeTop: (iT - 8) + 'px', limitTop: (lT - 8) + 'px', incomeLine: iT + 'px', limitLine: (lT - 1) + 'px',
-      limitLeft: 'calc(' + w(income * limit / 100) + ' - 1px)',
-      months: rows.map((q, i) => ({ short: mShort(q.m), left: brl0(q.left), hf: h(F), hs: h(S), hd: h(q.d), hx: h(q.x), hb: h(income), hi: h(q.inc),
+      limitLeft: 'calc(' + w(income * limit / 100) + ' - 1px)', limitRow: 'calc(' + h(income * limit / 100) + ' - 1px)',
+      months: rows.map((q, i) => ({ short: mShort(q.m), left: brl0(q.left), leftText: (q.left < 0 ? 'Falta ' : 'Sobra ') + brl0(Math.abs(q.left)), hf: h(F), hs: h(S), hd: h(q.d), hx: h(q.x), hb: h(income), hi: h(q.inc),
         pill: PILL[q.st][0], pillBg: PILL[q.st][1], pillFg: PILL[q.st][2], selected: i === sel, bg: i === sel ? '#DFE9F6' : 'transparent',
         aria: cap(mName(q.m)) + ': ' + PILL[q.st][0] + ', sobra ' + brl(q.left), pick: () => this.setState({ sel: i }) })),
-      debts: debts.map((x) => {
-        const k = nLeft(x);
-        return Object.assign(span(x), { name: x.name, info: k ? brl0(x.value) + ' × ' + k : 'Quitada', until: 'até ' + mShort(x.end),
-          outside: x.end < base ? 'Terminou em ' + mName(x.end) : 'Começa em ' + mName(x.start), edit: () => this.openForm('debt', x), editLabel: 'Editar dívida ' + x.name });
-      }),
       debtSummary: !debts.length ? 'Nenhuma dívida cadastrada. Informe a parcela e quando ela termina.' : owed ? 'Faltam ' + brl(owed) + ' em parcelas. A última termina em ' + mName(lastEnd) + '.' : 'Todas as dívidas estão quitadas.',
       selName: cap(mName(r.m)), selLabel: r.left < 0 ? 'Falta' : 'Sobra', selLeft: brl(Math.abs(r.left)),
-      sel: { wf: w(F), ws: w(S), wd: w(r.d), wx: w(r.x) },
+      sel: { wf: w(F), ws: w(S), wd: w(r.d), wx: w(r.x), wb: w(income), wi: w(r.inc) },
       selText: income <= 0 ? 'Preencha a renda base para ver quanto está comprometido.' : p(r.pct) + ' da renda base comprometida. ' + (r.left < 0 ? 'As contas passam do que entra.' : r.st === 'hold' && r.bonus ? (r.total > income ? 'A renda extra cobre a diferença neste mês.' : 'Passou do limite de ' + limit + '%, mas a renda extra dá folga neste mês.') : r.st === 'hold' ? 'Passou do seu limite de ' + limit + '%.' : 'Ainda cabem ' + brl(income * limit / 100 - r.total) + ' até o seu limite.'),
-      breakdown: [['Renda' + (r.bonus ? ' base' : ''), income, 'transparent']].concat(r.bonus ? [['Renda extra', r.bonus, '#2E8F7A']] : [], [['Contas fixas', F, '#17365C'], ['Assinaturas', S, '#4C86E0'], ['Dívidas', r.d, '#DB6A2E'], ['Despesas do mês', r.x, '#9DB4CC'], ['Total de gastos', r.total, 'transparent']])
+      breakdown: [['Renda' + (r.bonus ? ' base' : ''), income, 'transparent']].concat(r.bonus ? [['Renda extra', r.bonus, '#A9DACD']] : [], [['Contas fixas', F, '#17365C'], ['Assinaturas', S, '#4C86E0'], ['Dívidas', r.d, '#DB6A2E'], ['Despesas do mês', r.x, '#9DB4CC'], ['Total de gastos', r.total, 'transparent']])
         .map((b) => ({ label: b[0], value: brl(b[1]), color: b[2], weight: b[0] === 'Total de gastos' ? '700' : '400' })),
       prev: () => this.setState({ sel: Math.max(0, sel - 1) }), next: () => this.setState({ sel: Math.min(11, sel + 1) }), noPrev: sel === 0, noNext: sel === 11,
       fixed: list(of('fixed')), subs: list(of('sub')), extras: list(extras),
@@ -329,7 +331,7 @@ ${v.hasExample && html`
 <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.2">Próximos 12 meses</h2>
 <div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: #33475E"><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #17365C"></span>Contas fixas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #4C86E0"></span>Assinaturas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #DB6A2E"></span>Dívidas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #9DB4CC"></span>Despesas do mês</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #A9DACD"></span>Renda extra</span></div>
 </div>
-<div tabindex="0" role="region" aria-label="Linha do tempo dos próximos 12 meses" style="overflow-x: auto">
+<div class="desk" tabindex="0" role="region" aria-label="Linha do tempo dos próximos 12 meses" style="overflow-x: auto">
 <div class="tl-in">
 <div class="tl">
 <div class="tl-left">
@@ -393,6 +395,43 @@ ${d.hidden && html`<div style="grid-column: 1 / -1; padding: 0 10px; font-size: 
 </div>
 </div>
 </div>
+<div class="mob" style="flex-direction: column; gap: 16px">
+${v.hasIncome && html`<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4B5F76">Fundo cinza: renda base. Traço vermelho: limite de ${v.limit}%.</p>`}
+<div style="display: flex; flex-direction: column; gap: 2px">
+${v.months.map((m) => html`
+<button type="button" class="row" onClick=${m.pick} aria-pressed=${m.selected} aria-label=${m.aria} style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 84px; align-items: center; gap: 10px; min-height: 56px; padding: 8px; border: 0; border-radius: 12px; background: ${m.bg}; color: #10233A; font: inherit; text-align: left; cursor: pointer">
+<span style="font-size: 15px; font-weight: 700">${m.short}</span>
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="position: relative; padding: 3px 0">
+<span style="position: relative; display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden">
+<span style="position: absolute; top: 0; bottom: 0; left: 0; width: ${m.hi}; background: #A9DACD"></span>
+<span style="position: absolute; top: 0; bottom: 0; left: 0; width: ${m.hb}; background: #E3EAF2"></span>
+<span style="position: relative; flex: 0 0 auto; width: ${m.hf}; background: #17365C"></span>
+<span style="position: relative; flex: 0 0 auto; width: ${m.hs}; background: #4C86E0"></span>
+<span style="position: relative; flex: 0 0 auto; width: ${m.hd}; background: #DB6A2E"></span>
+<span style="position: relative; flex: 0 0 auto; width: ${m.hx}; background: #9DB4CC"></span>
+</span>
+${v.hasIncome && html`<span style="position: absolute; top: 0; bottom: 0; left: ${v.limitRow}; width: 2px; background: #A33B0B"></span>`}
+</span>
+<span style="font-size: 13px; line-height: 18px; color: #33475E; font-variant-numeric: tabular-nums; white-space: nowrap">${m.leftText}</span>
+</span>
+<span style="justify-self: end; padding: 0 8px; border-radius: 7px; font-size: 13px; line-height: 24px; font-weight: 700; background: ${m.pillBg}; color: ${m.pillFg}">${m.pill}</span>
+</button>
+`)}
+</div>
+<div style="display: flex; flex-direction: column">
+${v.spans.map((d) => html`
+<button type="button" class="row" onClick=${d.edit} aria-label=${d.editLabel} style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; padding: 8px; border: 0; border-top: 1px solid #E1E8F0; background: transparent; color: #10233A; font: inherit; text-align: left; cursor: pointer">
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600">${d.name}</span>
+<span style="font-size: 13px; color: #4B5F76; font-variant-numeric: tabular-nums">${d.info}</span>
+</span>
+${d.visible && html`<span style="flex: 0 0 auto; padding: 0 9px; border-radius: 8px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; white-space: nowrap">${d.range}</span>`}
+${d.hidden && html`<span style="flex: 0 1 auto; max-width: 55%; font-size: 13px; line-height: 1.35; color: #4B5F76; text-align: right">${d.outside}</span>`}
+</button>
+`)}
+</div>
+</div>
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid #E1E8F0">
 <div style="font-size: 16px; line-height: 1.45">${v.debtSummary}</div>
 <div style="display: flex; flex-wrap: wrap; gap: 10px">
@@ -415,11 +454,13 @@ ${d.hidden && html`<div style="grid-column: 1 / -1; padding: 0 10px; font-size: 
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="position: relative; padding: 5px 0">
-<div aria-hidden="true" style="display: flex; gap: 2px; height: 22px; border-radius: 7px; overflow: hidden; background: #E3EAF2">
-<div style="flex: 0 0 auto; width: ${v.sel.wf}; background: #17365C"></div>
-<div style="flex: 0 0 auto; width: ${v.sel.ws}; background: #4C86E0"></div>
-<div style="flex: 0 0 auto; width: ${v.sel.wd}; background: #DB6A2E"></div>
-<div style="flex: 0 0 auto; width: ${v.sel.wx}; background: #9DB4CC"></div>
+<div aria-hidden="true" style="position: relative; display: flex; gap: 2px; height: 22px; border-radius: 7px; overflow: hidden; background: #E3EAF2">
+<div style="position: absolute; top: 0; bottom: 0; left: 0; width: ${v.sel.wi}; background: #A9DACD"></div>
+<div style="position: absolute; top: 0; bottom: 0; left: 0; width: ${v.sel.wb}; background: #E3EAF2"></div>
+<div style="position: relative; flex: 0 0 auto; width: ${v.sel.wf}; background: #17365C"></div>
+<div style="position: relative; flex: 0 0 auto; width: ${v.sel.ws}; background: #4C86E0"></div>
+<div style="position: relative; flex: 0 0 auto; width: ${v.sel.wd}; background: #DB6A2E"></div>
+<div style="position: relative; flex: 0 0 auto; width: ${v.sel.wx}; background: #9DB4CC"></div>
 </div>
 <div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: ${v.limitLeft}; width: 3px; border-radius: 2px; background: #A33B0B"></div>
 </div>
