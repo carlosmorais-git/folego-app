@@ -2,6 +2,8 @@
 
 App de gestão financeira pessoal. Mostra quanto sobra em cada um dos próximos 12 meses e até quando segurar os gastos.
 
+> https://carlosmorais-git.github.io/folego-app/
+
 É um PWA estático: não tem backend nem passo de build. Os dados ficam no `localStorage` do navegador.
 
 ## Publicar no GitHub Pages
