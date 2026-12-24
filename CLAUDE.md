@@ -75,6 +75,8 @@ Chave no `localStorage`: `folego:v1`.
   - **Livre:** até 70%
   - **Sem renda:** renda base zerada
 - O título principal usa a primeira sequência de meses em "Segurar" e diz quando ela acaba e qual dívida termina.
+- A cor do balão do título segue a urgência (`tone` em `renderVals()`): vermelho se "Segurar" começa no mês atual, âmbar se começa depois, azul-claro se nenhum mês passa do limite, azul-escuro enquanto falta renda ou gasto.
+- Dívidas e rendas extras na linha do tempo mostram só as do mês selecionado. "Mostrar todas" (`allSpans`, estado de tela) traz as outras, inclusive as que já terminaram.
 
 ## Exportar e importar
 
@@ -85,7 +87,7 @@ Chave no `localStorage`: `folego:v1`.
 ## Cuidados ao mexer
 
 - **Campo novo nos dados:** inclua também em `readBackup()`, senão ele some ao importar. Quem já usa tem dados salvos sem o campo, então trate a ausência dele. `save()` recria o item do zero ao editar: inclua o campo ali também.
-- **Tipo novo em `KINDS`:** ajuste também `openForm()`, `save()`, `readBackup()` e a soma em `renderVals()`.
+- **Tipo novo em `KINDS`:** ajuste também `HINT` (exemplos no formulário), `openForm()`, `save()`, `readBackup()` e a soma em `renderVals()`.
 - **Arquivo novo:** inclua na lista `FILES` do `sw.js` para funcionar offline.
 - **Eventos no Preact:** em campos de texto, número e range use `onInput`. `onChange` só dispara ao sair do campo. Em `select`, checkbox e arquivo, `onChange` está certo.
 - **htm:** toda tag vazia precisa fechar (`<input ... />`), e entidades HTML como `&nbsp;` não são convertidas.

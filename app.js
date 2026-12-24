@@ -3,6 +3,7 @@ import { html, render, Component } from './vendor/htm-preact.js';
 const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const KEY = 'folego:v1';
 const KINDS = { fixed: 'Conta fixa', sub: 'Assinatura', debt: 'Dívida', extra: 'Despesa do mês', income: 'Renda extra' };
+const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente' };
 const now = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
 const mName = (m) => MES[m % 12] + ' de ' + Math.floor(m / 12);
 const mShort = (m) => MES[m % 12].slice(0, 3) + '/' + String(Math.floor(m / 12)).slice(2);
@@ -70,7 +71,7 @@ class App extends Component {
   constructor(props) {
     super(props);
     const data = load() || seed();
-    this.state = { data, incomeText: data.income ? num(data.income) : '', sel: 0, form: null, error: '', pending: null, notice: '' };
+    this.state = { data, incomeText: data.income ? num(data.income) : '', sel: 0, allSpans: false, form: null, error: '', pending: null, notice: '' };
     this.fileRef = (el) => { this.fileEl = el; };
     this.nameRef = (el) => { this.nameEl = el; this.focusName(); };
     this.onStorage = (e) => {
@@ -176,16 +177,18 @@ class App extends Component {
     const PILL = { hold: ['Segurar', '#A33B0B', '#FFFFFF'], warn: ['Atenção', '#FBE0C6', '#6B2A08'], ok: ['Livre', '#D9E6F8', '#17407E'], none: ['Sem renda', '#E3EAF2', '#33475E'] };
     const p = (n) => Math.round(n) + '%';
 
-    let headline, subline;
+    let headline, subline, tone = 'setup';
     const holds = rows.map((r, i) => (r.st === 'hold' ? i : -1)).filter((i) => i >= 0);
     if (!hasIncome) { headline = 'Quanto entra por mês?'; subline = 'Preencha a renda base e veja quais meses pedem cuidado.'; }
     else if (!items.some((x) => x.kind !== 'income')) { headline = 'Agora, para onde o dinheiro vai?'; subline = 'Adicione contas fixas, assinaturas e dívidas para ver os próximos 12 meses.'; }
     else if (!holds.length) {
+      tone = 'calm';
       const top = rows.reduce((a, r) => (r.total > a.total ? r : a));
       headline = 'Nenhum mês para segurar nos próximos 12.';
       subline = 'O mais cheio é ' + mName(top.m) + ', com ' + p(top.pct) + ' da renda base comprometida.';
     } else {
       const a = holds[0]; let z = a;
+      tone = a === 0 ? 'now' : 'soon';
       while (z < 11 && rows[z + 1].st === 'hold') z++;
       const rest = holds.filter((i) => i > z).length;
       if (a === 0 && z === 11) { headline = 'Segure os gastos nos próximos 12 meses.'; subline = 'Todos passam do seu limite de ' + limit + '% da renda base. Veja abaixo o que dá para cortar.'; }
@@ -213,8 +216,8 @@ class App extends Component {
     const iT = top(income / max), lT = top(income * limit / 100 / max);
     const span = (x) => {
       const a = Math.max(x.start, base) - base, z = Math.min(x.end, base + 11) - base, visible = a <= z;
-      return { visible, hidden: !visible, col: (a + 1) + ' / ' + (z + 2),
-        range: x.start === x.end ? mShort(x.end) : x.start <= base ? 'até ' + mShort(x.end) : mShort(x.start) + ' a ' + mShort(x.end) };
+      return { visible, hidden: !visible, col: (a + 1) + ' / ' + (z + 2), cur: x.start <= r.m && x.end >= r.m,
+        range:x.start === x.end ? mShort(x.end) : x.start <= base ? 'até ' + mShort(x.end) : mShort(x.start) + ' a ' + mShort(x.end) };
     };
     const bonuses = of('income').filter((x) => x.end >= base).sort((a, b) => a.start - b.start).map((x) => Object.assign(span(x), {
       name: x.name, info: '+ ' + brl0(x.value) + (x.end > x.start ? ' por mês' : ''), until: x.end > x.start ? 'até ' + mShort(x.end) : mShort(x.end),
@@ -224,6 +227,9 @@ class App extends Component {
       return Object.assign(span(x), { name: x.name, info: k ? brl0(x.value) + ' × ' + k : 'Quitada', until: 'até ' + mShort(x.end),
         outside: x.end < base ? 'Terminou em ' + mName(x.end) : 'Começa em ' + mName(x.start), edit: () => this.openForm('debt', x), editLabel: 'Editar dívida ' + x.name, chipBg: '#F6CDB4', chipFg: '#6B2A08' });
     });
+    const all = this.state.allSpans, spans = bonuses.concat(debtRows), others = spans.filter((d) => !d.cur).length;
+    const shown = (a) => (all ? a : a.filter((d) => d.cur));
+    const TONE = { setup: ['#10233A', '#FFFFFF', '#CBD9EA'], calm: ['#D9E6F8', '#10233A', '#17407E'], soon: ['#FBE0C6', '#6B2A08', '#6B2A08'], now: ['#A33B0B', '#FFFFFF', '#FFE3D3'] };
     const f = form || { name: '', value: '', sm: '0', sy: '', em: '0', ey: '' };
     const n = Number(f.ey) * 12 + Number(f.em) - Number(f.sy) * 12 - Number(f.sm) + 1, v = parse(f.value);
 
@@ -236,10 +242,13 @@ class App extends Component {
       fileInfo: inc ? when(inc.updatedAt) + ', ' + count(inc.items.length) : '', hereInfo: when(mine) + ', ' + count(items.length),
       importWarn: !inc ? '' : (inc.updatedAt < mine ? 'O arquivo é mais antigo do que os dados daqui. ' : '') + (pending.skipped ? count(pending.skipped) + (pending.skipped === 1 ? ' com erro ficará de fora.' : ' com erro ficarão de fora.') : ''),
       hasImportWarn: !!inc && (inc.updatedAt < mine || pending.skipped > 0),
-      headline, subline, incomeText, limit, hasIncome,
+      headline, subline, incomeText, limit, hasIncome, heroBg: TONE[tone][0], heroFg: TONE[tone][1], heroSub: TONE[tone][2],
       incomeNote: r.bonus ? 'Com renda extra, ' + mName(r.m) + ' fica em ' + brl(r.inc) + '.' : 'Mude o valor e todos os meses são recalculados.',
       addIncome: () => this.openForm('income'),
-      bonuses, debts: debtRows, spans: bonuses.concat(debtRows),
+      bonuses: shown(bonuses), debts: shown(debtRows), spans: shown(spans),
+      noneHere: !all && spans.length > 0 && others === spans.length, noneText: 'Nenhuma dívida ou renda extra em ' + mName(r.m) + '.',
+      hasOthers: others > 0, othersLabel: all ? 'Mostrar só as de ' + MES[r.m % 12] : 'Mostrar todas (' + spans.length + ')',
+      toggleOthers: () => this.setState({ allSpans: !all }),
       hasExample: !!data.exIncome || items.some((x) => x.ex),
       clearExample: () => this.put({ items: items.filter((x) => !x.ex), income: data.exIncome ? 0 : income, exIncome: false }, { incomeText: data.exIncome ? '' : incomeText, sel: 0 }),
       setIncome: (e) => this.put({ income: parse(e.target.value), exIncome: false }, { incomeText: e.target.value }),
@@ -265,7 +274,7 @@ class App extends Component {
       names: ['Bico', '13º salário', 'Férias'].map((t) => ({ label: t, on: f.name === t, border: f.name === t ? '#1F5EDB' : '#B9C7D6', bg: f.name === t ? '#E4EDFB' : '#FFFFFF', pick: () => this.setState({ error: '', form: Object.assign({}, f, { name: t }) }) })),
       incomePreview: n > 0 && n < 1200 ? (n === 1 ? 'Entra só neste mês' : 'Entra por ' + n + ' meses' + (v ? ', ' + brl(n * v) + ' no total' : '')) + '.' : 'O último mês não pode vir antes do primeiro.', error, hasError: !!error,
       formTitle: f.id ? 'Editar ' + KINDS[f.kind].toLowerCase() : f.kind === 'income' ? 'Adicionar renda extra' : 'Adicionar gasto',
-      kinds: Object.keys(KINDS).filter((k) => k !== 'income').map((k) => ({ label: KINDS[k], on: f.kind === k, border: f.kind === k ? '#1F5EDB' : '#B9C7D6', bg: f.kind === k ? '#E4EDFB' : '#FFFFFF', pick: () => this.setState({ error: '', form: Object.assign({}, f, { kind: k }) }) })),
+      kinds: Object.keys(KINDS).filter((k) => k !== 'income').map((k) => ({ label: KINDS[k], hint: HINT[k], on: f.kind === k, border: f.kind === k ? '#1F5EDB' : '#B9C7D6', bg: f.kind === k ? '#E4EDFB' : '#FFFFFF', pick: () => this.setState({ error: '', form: Object.assign({}, f, { kind: k }) }) })),
       valueLabel: f.kind === 'debt' ? 'Valor da parcela (R$)' : f.kind === 'extra' ? 'Valor (R$)' : 'Valor por mês (R$)',
       debtPreview: n > 0 && n < 1200 ? n + (n === 1 ? ' parcela' : ' parcelas') + (v ? ', ' + brl(n * v) + ' no total' : '') : 'A última parcela não pode vir antes da primeira.',
       nameRef: this.nameRef, setName: this.field('name'), setValue: this.field('value'), setSm: this.setStart('sm'), setSy: this.setStart('sy'), setEm: this.field('em'), setEy: this.field('ey'),
@@ -305,9 +314,9 @@ ${v.hasExample && html`
 `}
 
 <div style="display: flex; flex-wrap: wrap; gap: 20px">
-<section aria-live="polite" style="box-sizing: border-box; flex: 999 1 560px; min-width: min(100%, 300px); padding: 36px 32px; border-radius: 18px; background: #10233A; color: #FFFFFF; display: flex; flex-direction: column; justify-content: center; gap: 16px">
+<section aria-live="polite" style="box-sizing: border-box; flex: 999 1 560px; min-width: min(100%, 300px); padding: 36px 32px; border-radius: 18px; background: ${v.heroBg}; color: ${v.heroFg}; display: flex; flex-direction: column; justify-content: center; gap: 16px">
 <h1 class="big" style="margin: 0; max-width: 17em; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 46px; line-height: 1.08; text-wrap: balance">${v.headline}</h1>
-<p style="margin: 0; max-width: 56ch; font-size: 18px; line-height: 1.5; color: #CBD9EA">${v.subline}</p>
+<p style="margin: 0; max-width: 56ch; font-size: 18px; line-height: 1.5; color: ${v.heroSub}">${v.subline}</p>
 </section>
 <section style="box-sizing: border-box; min-width: 0; padding: 24px; border-radius: 18px; background: #FFFFFF; flex: 1 1 340px; display: flex; flex-direction: column; gap: 22px">
 <div style="display: flex; flex-direction: column; gap: 8px">
@@ -432,6 +441,12 @@ ${d.hidden && html`<span style="flex: 0 1 auto; max-width: 55%; font-size: 13px;
 `)}
 </div>
 </div>
+${(v.noneHere || v.hasOthers) && html`
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
+${v.noneHere && html`<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #4B5F76">${v.noneText}</p>`}
+${v.hasOthers && html`<button type="button" onClick=${v.toggleOthers} style="min-height: 44px; padding: 0 4px; border: 0; border-radius: 10px; background: transparent; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer">${v.othersLabel}</button>`}
+</div>
+`}
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid #E1E8F0">
 <div style="font-size: 16px; line-height: 1.45">${v.debtSummary}</div>
 <div style="display: flex; flex-wrap: wrap; gap: 10px">
@@ -550,7 +565,10 @@ ${v.open && html`
 ${v.isNew && html`
 <div role="group" aria-label="Tipo de gasto" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
 ${v.kinds.map((k) => html`
-<button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 46px; border: 2px solid ${k.border}; border-radius: 10px; background: ${k.bg}; color: #10233A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">${k.label}</button>
+<button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 46px; padding: 10px 12px; border: 2px solid ${k.border}; border-radius: 10px; background: ${k.bg}; color: #10233A; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600">${k.label}</span>
+<span style="font-size: 13px; line-height: 1.35; color: #4B5F76">${k.hint}</span>
+</button>
 `)}
 </div>
 `}
