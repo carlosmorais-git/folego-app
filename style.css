@@ -1,4 +1,6 @@
 @font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+html{scrollbar-gutter:stable}
+html.lock{overflow:hidden}
 body{margin:0;background:#FFFFFF}
 a{color:#17407E}a:hover{color:#10233A}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2F6FE0;outline-offset:2px}

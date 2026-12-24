@@ -3,7 +3,7 @@ import { html, render, Component } from './vendor/htm-preact.js';
 const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const KEY = 'folego:v1';
 // Versão do app. Suba a cada publicação: correção 1.0.1, recurso novo 1.1.0, mudança que quebra backups 2.0.0.
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 const KINDS = { fixed: 'Conta fixa', sub: 'Assinatura', debt: 'Dívida', extra: 'Despesa do mês', income: 'Renda extra' };
 const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente' };
 // Cor só quando informa: gastos em tons de tinta, laranja só para dívidas, verde para folga.
@@ -92,8 +92,9 @@ class App extends Component {
     };
   }
   componentDidMount() { window.addEventListener('storage', this.onStorage); }
-  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); }
-  componentDidUpdate() { this.focusName(); }
+  componentWillUnmount() { window.removeEventListener('storage', this.onStorage); document.documentElement.classList.remove('lock'); }
+  // Com formulário ou importação aberta, o fundo não rola.
+  componentDidUpdate() { this.focusName(); document.documentElement.classList.toggle('lock', !!(this.state.form || this.state.pending)); }
   focusName() { if (this.wantFocus && this.nameEl && this.nameEl.isConnected) { this.wantFocus = false; this.nameEl.focus(); } }
 
   put(patch, extra) {
@@ -589,7 +590,7 @@ ${it.hasNote && html`<span style="font-size: 13px; line-height: 1.35; color: #4B
 <footer style="padding-top: 20px; border-top: 1px solid #DCE3EA; font-size: 13px; color: #4B5F76">Fôlego ${v.version}</footer>
 
 ${v.open && html`
-<div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; display: flex; background: rgba(16, 35, 58, 0.55)">
+<div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; overscroll-behavior: contain; display: flex; background: rgba(16, 35, 58, 0.55)">
 <form role="dialog" aria-modal="true" aria-label=${v.formTitle} onSubmit=${v.save} onKeyDown=${v.formKey} style="box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 24px; border-radius: 2px; background: #FFFFFF; display: flex; flex-direction: column; gap: 18px">
 <h2 style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">${v.formTitle}</h2>
 ${v.isNew && html`
@@ -694,7 +695,7 @@ ${v.isEdit && html`<button type="button" onClick=${v.remove} style="min-height: 
 `}
 
 ${v.importing && html`
-<div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; display: flex; background: rgba(16, 35, 58, 0.55)">
+<div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; overscroll-behavior: contain; display: flex; background: rgba(16, 35, 58, 0.55)">
 <div role="dialog" aria-modal="true" aria-label="Substituir os dados deste aparelho?" onKeyDown=${v.importKey} style="box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 24px; border-radius: 2px; background: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
 <h2 style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">Substituir os dados deste aparelho?</h2>
 <div style="display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.45">

@@ -15,7 +15,7 @@ App pessoal de gestão financeira, em português do Brasil. Responde a uma pergu
 
 ## Versão
 
-`VERSION` no topo do `app.js`. Aparece no rodapé e vai no backup exportado. Suba antes de cada publicação:
+`VERSION` no topo do `app.js`. Aparece no rodapé e vai no backup exportado. Suba a cada mudança, com um commit por versão e a versão na mensagem (`fix: ... (v2.0.1)`):
 
 - correção: último número (1.0.0 → 1.0.1)
 - recurso novo: número do meio (1.0.1 → 1.1.0)
@@ -110,6 +110,7 @@ Chave no `localStorage`: `folego:v1`.
 - **Arquivo novo:** inclua na lista `FILES` do `sw.js` para funcionar offline.
 - **Eventos no Preact:** em campos de texto, número e range use `onInput`. `onChange` só dispara ao sair do campo. Em `select`, checkbox e arquivo, `onChange` está certo.
 - **htm:** toda tag vazia precisa fechar (`<input ... />`), e entidades HTML como `&nbsp;` não são convertidas.
+- **Janelas (formulário e importar):** enquanto uma está aberta, `componentDidUpdate()` põe a classe `lock` no `html` e o fundo não rola; a janela rola por dentro. Janela nova precisa entrar nessa condição.
 - **Foco do formulário:** `wantFocus` leva o cursor ao campo Nome só na abertura. Focar a cada atualização já causou um bug em que o cursor pulava durante a digitação.
 - **Valores digitados** passam por `parse()`, que entende `1.234,56`. Para mostrar, use `brl()` ou `brl0()`.
 - **`.gitignore` bloqueia todo `*.json`** para proteger os backups. Se um dia precisar de `package.json`, libere só ele com `!package.json`.
