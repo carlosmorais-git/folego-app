@@ -40,6 +40,7 @@ Abra http://localhost:8000. Abrir o `index.html` com dois cliques não funciona,
 ## Visual
 
 - **Sem cards.** Seções separadas por espaço e uma linha. Só formulário e avisos flutuam.
+- **Cantos quase retos:** `border-radius: 2px` em campos, botões, avisos, chips e janelas; 1px nos quadradinhos da legenda.
 - **Cor só quando informa.** Gastos em tons de tinta, laranja só para dívidas, vermelho só para segurar, âmbar para atenção, verde para folga (meses livres e renda extra). As cores das categorias ficam em `COR`, no topo do `app.js`. O azul `#1F5EDB` é só de ação: botão principal, campo da renda, seleção.
 - **Uma fonte:** Archivo, com eixo de largura. Mais larga no título e na marca (`font-stretch` 112% a 125%), mais estreita nos meses e valores do gráfico (87,5%). Números com `tabular-nums`.
 - **Um botão principal**, "Adicionar gasto". Os outros "Adicionar" são links no fim de cada lista.

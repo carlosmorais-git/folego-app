@@ -297,24 +297,24 @@ const view = (v) => html`
 <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 16px; border-bottom: 1px solid #DCE3EA">
 <div style="margin-right: auto; font-weight: 800; font-stretch: 125%; font-size: 24px; letter-spacing: -0.01em">Fôlego</div>
 <div style="display: flex; gap: 4px">
-<button type="button" class="q" onClick=${v.exportData} style="min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Exportar</button>
-<button type="button" class="q" onClick=${v.pickImport} style="min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Importar</button>
+<button type="button" class="q" onClick=${v.exportData} style="min-height: 48px; padding: 0 12px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Exportar</button>
+<button type="button" class="q" onClick=${v.pickImport} style="min-height: 48px; padding: 0 12px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Importar</button>
 <input type="file" accept=".json,application/json" ref=${v.fileRef} onChange=${v.pickFile} tabindex="-1" aria-hidden="true" aria-label="Arquivo de backup" style="display: none" />
 </div>
-<button type="button" class="add" onClick=${v.addAny} style="min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer">Adicionar gasto</button>
+<button type="button" class="add" onClick=${v.addAny} style="min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer">Adicionar gasto</button>
 </header>
 
 ${v.hasNotice && html`
-<div role="status" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 16px; border-radius: 10px; background: #D3EDE0; color: #1D5A40; font-size: 15px; font-weight: 600">
+<div role="status" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 16px; border-radius: 2px; background: #D3EDE0; color: #1D5A40; font-size: 15px; font-weight: 600">
 <span style="min-width: 0; padding: 6px 0; overflow-wrap: anywhere">${v.notice}</span>
-<button type="button" onClick=${v.closeNotice} style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #1D5A40; font: inherit; font-weight: 700; cursor: pointer">Fechar</button>
+<button type="button" onClick=${v.closeNotice} style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 2px; background: transparent; color: #1D5A40; font: inherit; font-weight: 700; cursor: pointer">Fechar</button>
 </div>
 `}
 
 ${v.hasExample && html`
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 6px 8px 6px 16px; border-radius: 10px; background: #EEF2F6; font-size: 15px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 6px 8px 6px 16px; border-radius: 2px; background: #EEF2F6; font-size: 15px">
 <span style="padding: 6px 0">Os valores abaixo são de exemplo.</span>
-<button type="button" onClick=${v.clearExample} style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #17407E; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Limpar e usar os meus</button>
+<button type="button" onClick=${v.clearExample} style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 2px; background: transparent; color: #17407E; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Limpar e usar os meus</button>
 </div>
 `}
 
@@ -326,12 +326,12 @@ ${v.hasExample && html`
 <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
 <div style="display: flex; flex-direction: column; gap: 8px">
 <label for="renda" style="font-size: 15px; font-weight: 600">Renda base por mês</label>
-<div style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 64px; padding: 0 16px; border: 2px solid #1F5EDB; border-radius: 10px">
+<div style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 64px; padding: 0 16px; border: 2px solid #1F5EDB; border-radius: 2px">
 <span style="font-size: 20px; color: #4B5F76">R$</span>
 <input id="renda" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value=${v.incomeText} onInput=${v.setIncome} onBlur=${v.fmtIncome} style="flex: 1 1 0; min-width: 0; height: 56px; padding: 0; border: 0; background: transparent; color: #10233A; font: inherit; font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums" />
 </div>
 <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4B5F76">${v.incomeNote}</p>
-<button type="button" class="q" onClick=${v.addIncome} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar renda extra</button>
+<button type="button" class="q" onClick=${v.addIncome} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar renda extra</button>
 </div>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <label for="limite" style="font-size: 15px; font-weight: 600">Segurar quando passar de ${v.limit}% da renda base</label>
@@ -343,7 +343,7 @@ ${v.hasExample && html`
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px">
 <h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Próximos 12 meses</h2>
-<div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: #33475E"><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.fixed}"></span>Contas fixas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.sub}"></span>Assinaturas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.debt}"></span>Dívidas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.extra}"></span>Despesas do mês</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.bonus}"></span>Renda extra</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: #33475E"><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 1px; background: ${COR.fixed}"></span>Contas fixas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 1px; background: ${COR.sub}"></span>Assinaturas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 1px; background: ${COR.debt}"></span>Dívidas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 1px; background: ${COR.extra}"></span>Despesas do mês</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 1px; background: ${COR.bonus}"></span>Renda extra</span></div>
 </div>
 <div class="desk" tabindex="0" role="region" aria-label="Linha do tempo dos próximos 12 meses" style="overflow-x: auto">
 <div class="tl-in">
@@ -359,8 +359,8 @@ ${v.hasIncome && html`
 </div>
 <div style="position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr))">
 ${v.months.map((m) => html`
-<button type="button" class="row" onClick=${m.pick} aria-pressed=${m.selected} aria-label=${m.aria} style="position: relative; min-width: 0; padding: 10px 0; border: 0; border-radius: 10px; box-shadow: ${m.ring}; color: #10233A; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center">
-<span style="position: relative; width: 60%; height: 200px; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px; overflow: hidden">
+<button type="button" class="row" onClick=${m.pick} aria-pressed=${m.selected} aria-label=${m.aria} style="position: relative; min-width: 0; padding: 10px 0; border: 0; border-radius: 2px; box-shadow: ${m.ring}; color: #10233A; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center">
+<span style="position: relative; width: 60%; height: 200px; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px; overflow: hidden">
 <span style="position: absolute; left: 0; right: 0; bottom: 0; height: ${m.hi}; background: ${COR.bonus}"></span>
 <span style="position: absolute; left: 0; right: 0; bottom: 0; height: ${m.hb}; background: ${COR.base}"></span>
 <span style="position: relative; flex: 0 0 auto; height: ${m.hf}; background: ${COR.fixed}"></span>
@@ -394,7 +394,7 @@ ${v.bonuses.map((d) => html`
 <span style="font-size: 13px; color: #4B5F76; font-variant-numeric: tabular-nums">${d.info}</span>
 </button>
 <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center">
-${d.visible && html`<div style="grid-column: ${d.col}; box-sizing: border-box; height: 32px; margin: 0 4px; padding: 0 8px; border-radius: 6px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; text-align: right; white-space: nowrap; overflow: hidden">${d.until}</div>`}
+${d.visible && html`<div style="grid-column: ${d.col}; box-sizing: border-box; height: 32px; margin: 0 4px; padding: 0 8px; border-radius: 2px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; text-align: right; white-space: nowrap; overflow: hidden">${d.until}</div>`}
 ${d.hidden && html`<div style="grid-column: 1 / -1; padding: 0 10px; font-size: 14px; color: #4B5F76">${d.outside}</div>`}
 </div>
 </div>
@@ -406,7 +406,7 @@ ${v.debts.map((d) => html`
 <span style="font-size: 13px; color: #4B5F76; font-variant-numeric: tabular-nums">${d.info}</span>
 </button>
 <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center">
-${d.visible && html`<div style="grid-column: ${d.col}; box-sizing: border-box; height: 32px; margin: 0 4px; padding: 0 8px; border-radius: 6px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; text-align: right; white-space: nowrap; overflow: hidden">${d.until}</div>`}
+${d.visible && html`<div style="grid-column: ${d.col}; box-sizing: border-box; height: 32px; margin: 0 4px; padding: 0 8px; border-radius: 2px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; text-align: right; white-space: nowrap; overflow: hidden">${d.until}</div>`}
 ${d.hidden && html`<div style="grid-column: 1 / -1; padding: 0 10px; font-size: 14px; color: #4B5F76">${d.outside}</div>`}
 </div>
 </div>
@@ -418,11 +418,11 @@ ${d.hidden && html`<div style="grid-column: 1 / -1; padding: 0 10px; font-size: 
 ${v.hasIncome && html`<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4B5F76">Fundo cinza: renda base. Traço vermelho: limite de ${v.limit}%.</p>`}
 <div style="display: flex; flex-direction: column">
 ${v.months.map((m) => html`
-<button type="button" class="row" onClick=${m.pick} aria-pressed=${m.selected} aria-label=${m.aria} style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 72px; align-items: center; gap: 10px; min-height: 56px; padding: 8px 8px 8px 12px; border: 0; border-left: 4px solid ${m.rule}; border-radius: 0 10px 10px 0; box-shadow: ${m.ring}; color: #10233A; font: inherit; text-align: left; cursor: pointer">
+<button type="button" class="row" onClick=${m.pick} aria-pressed=${m.selected} aria-label=${m.aria} style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 72px; align-items: center; gap: 10px; min-height: 56px; padding: 8px 8px 8px 12px; border: 0; border-left: 4px solid ${m.rule}; border-radius: 0 2px 2px 0; box-shadow: ${m.ring}; color: #10233A; font: inherit; text-align: left; cursor: pointer">
 <span style="font-size: 15px; font-weight: 700; font-stretch: 87.5%">${m.short}</span>
 <span style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
 <span style="position: relative; padding: 3px 0">
-<span style="position: relative; display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden">
+<span style="position: relative; display: flex; gap: 2px; height: 14px; border-radius: 2px; overflow: hidden">
 <span style="position: absolute; top: 0; bottom: 0; left: 0; width: ${m.hi}; background: ${COR.bonus}"></span>
 <span style="position: absolute; top: 0; bottom: 0; left: 0; width: ${m.hb}; background: ${COR.base}"></span>
 <span style="position: relative; flex: 0 0 auto; width: ${m.hf}; background: ${COR.fixed}"></span>
@@ -445,7 +445,7 @@ ${v.spans.map((d) => html`
 <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600">${d.name}</span>
 <span style="font-size: 13px; color: #4B5F76; font-variant-numeric: tabular-nums">${d.info}</span>
 </span>
-${d.visible && html`<span style="flex: 0 0 auto; padding: 0 8px; border-radius: 6px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; white-space: nowrap">${d.range}</span>`}
+${d.visible && html`<span style="flex: 0 0 auto; padding: 0 8px; border-radius: 2px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; white-space: nowrap">${d.range}</span>`}
 ${d.hidden && html`<span style="flex: 0 1 auto; max-width: 55%; font-size: 13px; line-height: 1.35; color: #4B5F76; text-align: right">${d.outside}</span>`}
 </button>
 `)}
@@ -454,21 +454,21 @@ ${d.hidden && html`<span style="flex: 0 1 auto; max-width: 55%; font-size: 13px;
 ${(v.noneHere || v.hasOthers) && html`
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
 ${v.noneHere && html`<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #4B5F76">${v.noneText}</p>`}
-${v.hasOthers && html`<button type="button" class="q" onClick=${v.toggleOthers} style="min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">${v.othersLabel}</button>`}
+${v.hasOthers && html`<button type="button" class="q" onClick=${v.toggleOthers} style="min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">${v.othersLabel}</button>`}
 </div>
 `}
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid #E1E8F0">
 <div style="font-size: 16px; line-height: 1.45">${v.debtSummary}</div>
-<button type="button" class="q" onClick=${v.addDebt} style="min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar dívida</button>
+<button type="button" class="q" onClick=${v.addDebt} style="min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar dívida</button>
 </div>
 </section>
 
 <section style="min-width: 0; padding-top: 32px; border-top: 1px solid #DCE3EA; display: flex; flex-wrap: wrap; gap: 28px 56px">
 <div style="flex: 999 1 460px; min-width: min(100%, 280px); display: flex; flex-direction: column; gap: 18px">
 <div style="display: flex; align-items: center; gap: 8px">
-<button type="button" aria-label="Mês anterior" onClick=${v.prev} disabled=${v.noPrev} style="width: 44px; height: 44px; padding: 0; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #10233A; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 6 9l5 5"></path></svg></button>
+<button type="button" aria-label="Mês anterior" onClick=${v.prev} disabled=${v.noPrev} style="width: 44px; height: 44px; padding: 0; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #10233A; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 6 9l5 5"></path></svg></button>
 <h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2; flex: 0 1 auto; min-width: 9em; text-align: center">${v.selName}</h2>
-<button type="button" aria-label="Próximo mês" onClick=${v.next} disabled=${v.noNext} style="width: 44px; height: 44px; padding: 0; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #10233A; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"></path></svg></button>
+<button type="button" aria-label="Próximo mês" onClick=${v.next} disabled=${v.noNext} style="width: 44px; height: 44px; padding: 0; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #10233A; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"></path></svg></button>
 </div>
 <div>
 <div style="font-size: 16px; color: #4B5F76">${v.selLabel}</div>
@@ -476,7 +476,7 @@ ${v.hasOthers && html`<button type="button" class="q" onClick=${v.toggleOthers} 
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="position: relative; padding: 5px 0">
-<div aria-hidden="true" style="position: relative; display: flex; gap: 2px; height: 22px; border-radius: 4px; overflow: hidden; background: ${COR.base}">
+<div aria-hidden="true" style="position: relative; display: flex; gap: 2px; height: 22px; border-radius: 2px; overflow: hidden; background: ${COR.base}">
 <div style="position: absolute; top: 0; bottom: 0; left: 0; width: ${v.sel.wi}; background: ${COR.bonus}"></div>
 <div style="position: absolute; top: 0; bottom: 0; left: 0; width: ${v.sel.wb}; background: ${COR.base}"></div>
 <div style="position: relative; flex: 0 0 auto; width: ${v.sel.wf}; background: ${COR.fixed}"></div>
@@ -492,7 +492,7 @@ ${v.hasOthers && html`<button type="button" class="q" onClick=${v.toggleOthers} 
 <div style="flex: 1 1 340px; display: flex; flex-direction: column; justify-content: center">
 ${v.breakdown.map((b) => html`
 <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 46px; border-bottom: 1px solid #E1E8F0; font-size: 16px; font-weight: ${b.weight}">
-<span style="display: inline-flex; align-items: center; gap: 9px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${b.color}"></span>${b.label}</span>
+<span style="display: inline-flex; align-items: center; gap: 9px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 1px; background: ${b.color}"></span>${b.label}</span>
 <span style="font-variant-numeric: tabular-nums; white-space: nowrap">${b.value}</span>
 </div>
 `)}
@@ -516,7 +516,7 @@ ${v.fixed.map((it) => html`
 </div>
 `)}
 </div>
-<button type="button" class="q" onClick=${v.addFixed} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar conta fixa</button>
+<button type="button" class="q" onClick=${v.addFixed} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar conta fixa</button>
 </section>
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-direction: column; gap: 2px">
@@ -535,7 +535,7 @@ ${v.subs.map((it) => html`
 </div>
 `)}
 </div>
-<button type="button" class="q" onClick=${v.addSub} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar assinatura</button>
+<button type="button" class="q" onClick=${v.addSub} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar assinatura</button>
 </section>
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-direction: column; gap: 2px">
@@ -553,18 +553,18 @@ ${v.extras.map((it) => html`
 </div>
 `)}
 </div>
-<button type="button" class="q" onClick=${v.addExtra} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar despesa do mês</button>
+<button type="button" class="q" onClick=${v.addExtra} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar despesa do mês</button>
 </section>
 </div>
 
 ${v.open && html`
 <div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; display: flex; background: rgba(16, 35, 58, 0.55)">
-<form role="dialog" aria-modal="true" aria-label=${v.formTitle} onSubmit=${v.save} onKeyDown=${v.formKey} style="box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 18px">
+<form role="dialog" aria-modal="true" aria-label=${v.formTitle} onSubmit=${v.save} onKeyDown=${v.formKey} style="box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 24px; border-radius: 2px; background: #FFFFFF; display: flex; flex-direction: column; gap: 18px">
 <h2 style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">${v.formTitle}</h2>
 ${v.isNew && html`
 <div role="group" aria-label="Tipo de gasto" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
 ${v.kinds.map((k) => html`
-<button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 46px; padding: 10px 12px; border: 2px solid ${k.border}; border-radius: 10px; background: ${k.bg}; color: #10233A; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px">
+<button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 46px; padding: 10px 12px; border: 2px solid ${k.border}; border-radius: 2px; background: ${k.bg}; color: #10233A; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px">
 <span style="font-size: 15px; font-weight: 600">${k.label}</span>
 <span style="font-size: 13px; line-height: 1.35; color: #4B5F76">${k.hint}</span>
 </button>
@@ -574,32 +574,32 @@ ${v.kinds.map((k) => html`
 ${v.isNewIncome && html`
 <div role="group" aria-label="Sugestões de nome" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 ${v.names.map((k) => html`
-<button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 46px; padding: 0 4px; border: 2px solid ${k.border}; border-radius: 10px; background: ${k.bg}; color: #10233A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">${k.label}</button>
+<button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 46px; padding: 0 4px; border: 2px solid ${k.border}; border-radius: 2px; background: ${k.bg}; color: #10233A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">${k.label}</button>
 `)}
 </div>
 `}
 <div style="display: flex; flex-direction: column; gap: 6px">
 <label for="f-nome" style="font-size: 14px; font-weight: 600">Nome</label>
-<input id="f-nome" ref=${v.nameRef} type="text" autocomplete="off" value=${v.form.name} onInput=${v.setName} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px" />
+<input id="f-nome" ref=${v.nameRef} type="text" autocomplete="off" value=${v.form.name} onInput=${v.setName} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px" />
 </div>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <label for="f-valor" style="font-size: 14px; font-weight: 600">${v.valueLabel}</label>
-<input id="f-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value=${v.form.value} onInput=${v.setValue} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px" />
+<input id="f-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value=${v.form.value} onInput=${v.setValue} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px" />
 </div>
 ${v.isDebt && html`
 <div style="display: flex; flex-direction: column; gap: 16px">
 <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
 <legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Primeira parcela</legend>
 <div style="display: flex; gap: 8px">
-<select aria-label="Primeira parcela: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input aria-label="Primeira parcela: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
+<select aria-label="Primeira parcela: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
+<input aria-label="Primeira parcela: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
 </div>
 </fieldset>
 <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
 <legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Última parcela</legend>
 <div style="display: flex; gap: 8px">
-<select aria-label="Última parcela: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input aria-label="Última parcela: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
+<select aria-label="Última parcela: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
+<input aria-label="Última parcela: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
 </div>
 </fieldset>
 <div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #6B2A08">${v.debtPreview}</div>
@@ -610,15 +610,15 @@ ${v.isIncome && html`
 <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
 <legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Primeiro mês</legend>
 <div style="display: flex; gap: 8px">
-<select aria-label="Primeiro mês: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input aria-label="Primeiro mês: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
+<select aria-label="Primeiro mês: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
+<input aria-label="Primeiro mês: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
 </div>
 </fieldset>
 <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
 <legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Último mês</legend>
 <div style="display: flex; gap: 8px">
-<select aria-label="Último mês: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input aria-label="Último mês: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
+<select aria-label="Último mês: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
+<input aria-label="Último mês: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
 </div>
 </fieldset>
 <div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #0E4A3D">${v.incomePreview}</div>
@@ -628,16 +628,16 @@ ${v.isExtra && html`
 <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
 <legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Mês da despesa</legend>
 <div style="display: flex; gap: 8px">
-<select aria-label="Mês da despesa: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input aria-label="Mês da despesa: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 10px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
+<select aria-label="Mês da despesa: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
+<input aria-label="Mês da despesa: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #8496AB; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
 </div>
 </fieldset>
 `}
 ${v.hasError && html`<div role="alert" style="font-size: 15px; font-weight: 600; color: #A33B0B">${v.error}</div>`}
 <div style="display: flex; flex-wrap: wrap; gap: 10px">
-<button type="submit" style="flex: 1 1 140px; min-height: 48px; border: 0; border-radius: 12px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Salvar</button>
-<button type="button" onClick=${v.close} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px">Cancelar</button>
-${v.isEdit && html`<button type="button" onClick=${v.remove} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px; color: #A33B0B">Excluir</button>`}
+<button type="submit" style="flex: 1 1 140px; min-height: 48px; border: 0; border-radius: 2px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Salvar</button>
+<button type="button" onClick=${v.close} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px">Cancelar</button>
+${v.isEdit && html`<button type="button" onClick=${v.remove} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px; color: #A33B0B">Excluir</button>`}
 </div>
 </form>
 </div>
@@ -645,7 +645,7 @@ ${v.isEdit && html`<button type="button" onClick=${v.remove} style="min-height: 
 
 ${v.importing && html`
 <div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; display: flex; background: rgba(16, 35, 58, 0.55)">
-<div role="dialog" aria-modal="true" aria-label="Substituir os dados deste aparelho?" onKeyDown=${v.importKey} style="box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
+<div role="dialog" aria-modal="true" aria-label="Substituir os dados deste aparelho?" onKeyDown=${v.importKey} style="box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 24px; border-radius: 2px; background: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
 <h2 style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">Substituir os dados deste aparelho?</h2>
 <div style="display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.45">
 <div><strong>No arquivo:</strong> <span>${v.fileInfo}</span></div>
@@ -654,8 +654,8 @@ ${v.importing && html`
 ${v.hasImportWarn && html`<div role="alert" style="font-size: 15px; line-height: 1.45; font-weight: 600; color: #A33B0B">${v.importWarn}</div>`}
 <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Tudo o que está aqui sai e entra o que está no arquivo.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 10px">
-<button type="button" onClick=${v.applyImport} style="flex: 1 1 140px; min-height: 48px; border: 0; border-radius: 12px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Substituir</button>
-<button type="button" onClick=${v.cancelImport} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px">Cancelar</button>
+<button type="button" onClick=${v.applyImport} style="flex: 1 1 140px; min-height: 48px; border: 0; border-radius: 2px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Substituir</button>
+<button type="button" onClick=${v.cancelImport} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px">Cancelar</button>
 </div>
 </div>
 </div>
