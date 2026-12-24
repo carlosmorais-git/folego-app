@@ -32,3 +32,7 @@ Toque em **Exportar** em um e em **Importar** no outro. Importar **substitui** t
 - `style.css`: fontes e estilos gerais
 - `sw.js`: funcionamento offline
 - `vendor/`: Preact e htm, com as licenças
+
+## Licença
+
+[MIT](LICENSE). Preact, htm e as fontes Bricolage Grotesque e Figtree têm licenças próprias, reunidas em `vendor/LICENCAS.txt`.
