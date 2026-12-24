@@ -35,4 +35,4 @@ Toque em **Exportar** em um e em **Importar** no outro. Importar **substitui** t
 
 ## Licença
 
-[MIT](LICENSE). Preact, htm e as fontes Bricolage Grotesque e Figtree têm licenças próprias, reunidas em `vendor/LICENCAS.txt`.
+[MIT](LICENSE). Preact, htm e a fonte Archivo têm licenças próprias, reunidas em `vendor/LICENCAS.txt`.

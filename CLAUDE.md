@@ -26,7 +26,7 @@ Abra http://localhost:8000. Abrir o `index.html` com dois cliques não funciona,
 | Arquivo | Papel |
 |---|---|
 | `app.js` | Tudo do app: funções auxiliares, classe `App` (estado e cálculos) e `view` (tela) |
-| `style.css` | Fontes, foco, hover, grade da linha do tempo, troca do gráfico (`.desk`) pela lista de meses (`.mob`) abaixo de 1200px e ajustes para telas até 640px |
+| `style.css` | Fonte Archivo, foco, hover (`.row` nas linhas clicáveis, `.q` nos botões de texto), grade da linha do tempo, troca do gráfico (`.desk`) pela lista de meses (`.mob`) abaixo de 1200px e ajustes para telas até 640px |
 | `sw.js` | Offline: busca na rede primeiro e usa o cache se falhar |
 | `vendor/htm-preact.js` | Preact + htm em um arquivo. Não editar |
 | `manifest.webmanifest`, `icons/`, `fonts/` | Instalação e recursos locais |
@@ -35,7 +35,15 @@ Abra http://localhost:8000. Abrir o `index.html` com dois cliques não funciona,
 
 - `renderVals()` faz todos os cálculos e devolve um objeto com valores e handlers. `view(v)` só desenha esse objeto. Coloque lógica em `renderVals()`, não na `view`.
 - `put(patch, extra)` é o único caminho para alterar dados: grava no `localStorage`, atualiza `updatedAt` e o estado. Use `setState` direto só para estado de tela (mês selecionado, formulário, avisos).
-- A maior parte dos estilos fica inline na `view`. O `style.css` tem só o que não dá para fazer inline.
+- A maior parte dos estilos fica inline na `view`. O `style.css` tem só o que não dá para fazer inline. Botão com `.row` ou `.q` não leva `background` inline, senão o hover some.
+
+## Visual
+
+- **Sem cards.** Seções separadas por espaço e uma linha. Só formulário e avisos flutuam.
+- **Cor só quando informa.** Gastos em tons de tinta, laranja só para dívidas, vermelho só para segurar, âmbar para atenção, verde para folga (meses livres e renda extra). As cores das categorias ficam em `COR`, no topo do `app.js`. O azul `#1F5EDB` é só de ação: botão principal, campo da renda, seleção.
+- **Uma fonte:** Archivo, com eixo de largura. Mais larga no título e na marca (`font-stretch` 112% a 125%), mais estreita nos meses e valores do gráfico (87,5%). Números com `tabular-nums`.
+- **Um botão principal**, "Adicionar gasto". Os outros "Adicionar" são links no fim de cada lista.
+- A abertura é a resposta escrita logo acima da régua dos 12 meses, que marca os trechos de Segurar, Atenção e Livre.
 
 ## Dados
 
@@ -75,7 +83,7 @@ Chave no `localStorage`: `folego:v1`.
   - **Livre:** até 70%
   - **Sem renda:** renda base zerada
 - O título principal usa a primeira sequência de meses em "Segurar" e diz quando ela acaba e qual dívida termina.
-- A cor do balão do título segue a urgência (`tone` em `renderVals()`): vermelho se "Segurar" começa no mês atual, âmbar se começa depois, azul-claro se nenhum mês passa do limite, azul-escuro enquanto falta renda ou gasto.
+- A cor do título segue a urgência (`tone` em `renderVals()`): vermelho se "Segurar" começa no mês atual, âmbar escuro se começa depois, cor de tinta normal se nenhum mês passa do limite ou enquanto falta renda ou gasto.
 - Dívidas e rendas extras na linha do tempo mostram só as do mês selecionado. "Mostrar todas" (`allSpans`, estado de tela) traz as outras, inclusive as que já terminaram.
 
 ## Exportar e importar

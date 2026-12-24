@@ -4,6 +4,8 @@ const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agos
 const KEY = 'folego:v1';
 const KINDS = { fixed: 'Conta fixa', sub: 'Assinatura', debt: 'Dívida', extra: 'Despesa do mês', income: 'Renda extra' };
 const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente' };
+// Cor só quando informa: gastos em tons de tinta, laranja só para dívidas, verde para folga.
+const COR = { fixed: '#10233A', sub: '#5D7590', debt: '#DB6A2E', extra: '#A3B3C4', bonus: '#7FC4A4', base: '#E8EDF2' };
 const now = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
 const mName = (m) => MES[m % 12] + ' de ' + Math.floor(m / 12);
 const mShort = (m) => MES[m % 12].slice(0, 3) + '/' + String(Math.floor(m / 12)).slice(2);
@@ -174,7 +176,7 @@ class App extends Component {
     });
     const max = Math.max(...rows.map((r) => Math.max(r.inc, r.total)), 1), hasIncome = income > 0;
     const h = (v) => (v / max * 100) + '%';
-    const PILL = { hold: ['Segurar', '#A33B0B', '#FFFFFF'], warn: ['Atenção', '#FBE0C6', '#6B2A08'], ok: ['Livre', '#D9E6F8', '#17407E'], none: ['Sem renda', '#E3EAF2', '#33475E'] };
+    const PILL = { hold: ['Segurar', '#A33B0B', '#A33B0B'], warn: ['Atenção', '#B47A0A', '#7A5200'], ok: ['Livre', '#2E7D5B', '#1D5A40'], none: ['Sem renda', '#8396AB', '#4B5F76'] };
     const p = (n) => Math.round(n) + '%';
 
     let headline, subline, tone = 'setup';
@@ -221,15 +223,16 @@ class App extends Component {
     };
     const bonuses = of('income').filter((x) => x.end >= base).sort((a, b) => a.start - b.start).map((x) => Object.assign(span(x), {
       name: x.name, info: '+ ' + brl0(x.value) + (x.end > x.start ? ' por mês' : ''), until: x.end > x.start ? 'até ' + mShort(x.end) : mShort(x.end),
-      outside: 'Começa em ' + mName(x.start), edit: () => this.openForm('income', x), editLabel: 'Editar renda extra ' + x.name, chipBg: '#BFE5DB', chipFg: '#0E4A3D' }));
+      outside: 'Começa em ' + mName(x.start), edit: () => this.openForm('income', x), editLabel: 'Editar renda extra ' + x.name, chipBg: '#D3EDE0', chipFg: '#1D5A40' }));
     const debtRows = debts.map((x) => {
       const k = nLeft(x);
       return Object.assign(span(x), { name: x.name, info: k ? brl0(x.value) + ' × ' + k : 'Quitada', until: 'até ' + mShort(x.end),
-        outside: x.end < base ? 'Terminou em ' + mName(x.end) : 'Começa em ' + mName(x.start), edit: () => this.openForm('debt', x), editLabel: 'Editar dívida ' + x.name, chipBg: '#F6CDB4', chipFg: '#6B2A08' });
+        outside: x.end < base ? 'Terminou em ' + mName(x.end) : 'Começa em ' + mName(x.start), edit: () => this.openForm('debt', x), editLabel: 'Editar dívida ' + x.name, chipBg: '#F6D5C2', chipFg: '#6B2A08' });
     });
     const all = this.state.allSpans, spans = bonuses.concat(debtRows), others = spans.filter((d) => !d.cur).length;
     const shown = (a) => (all ? a : a.filter((d) => d.cur));
-    const TONE = { setup: ['#10233A', '#FFFFFF', '#CBD9EA'], calm: ['#D9E6F8', '#10233A', '#17407E'], soon: ['#FBE0C6', '#6B2A08', '#6B2A08'], now: ['#A33B0B', '#FFFFFF', '#FFE3D3'] };
+    const TONE = { setup: '#10233A', calm: '#10233A', soon: '#7A5200', now: '#A33B0B' };
+    const bands = rows.reduce((a, q, i) => { const b = a[a.length - 1]; if (b && b.st === q.st) b.z = i; else a.push({ st: q.st, a: i, z: i }); return a; }, []);
     const f = form || { name: '', value: '', sm: '0', sy: '', em: '0', ey: '' };
     const n = Number(f.ey) * 12 + Number(f.em) - Number(f.sy) * 12 - Number(f.sm) + 1, v = parse(f.value);
 
@@ -242,7 +245,7 @@ class App extends Component {
       fileInfo: inc ? when(inc.updatedAt) + ', ' + count(inc.items.length) : '', hereInfo: when(mine) + ', ' + count(items.length),
       importWarn: !inc ? '' : (inc.updatedAt < mine ? 'O arquivo é mais antigo do que os dados daqui. ' : '') + (pending.skipped ? count(pending.skipped) + (pending.skipped === 1 ? ' com erro ficará de fora.' : ' com erro ficarão de fora.') : ''),
       hasImportWarn: !!inc && (inc.updatedAt < mine || pending.skipped > 0),
-      headline, subline, incomeText, limit, hasIncome, heroBg: TONE[tone][0], heroFg: TONE[tone][1], heroSub: TONE[tone][2],
+      headline, subline, incomeText, limit, hasIncome, heroColor: TONE[tone],
       incomeNote: r.bonus ? 'Com renda extra, ' + mName(r.m) + ' fica em ' + brl(r.inc) + '.' : 'Mude o valor e todos os meses são recalculados.',
       addIncome: () => this.openForm('income'),
       bonuses: shown(bonuses), debts: shown(debtRows), spans: shown(spans),
@@ -257,13 +260,15 @@ class App extends Component {
       incomeTop: (iT - 8) + 'px', limitTop: (lT - 8) + 'px', incomeLine: iT + 'px', limitLine: (lT - 1) + 'px',
       limitLeft: 'calc(' + w(income * limit / 100) + ' - 1px)', limitRow: 'calc(' + h(income * limit / 100) + ' - 1px)',
       months: rows.map((q, i) => ({ short: mShort(q.m), left: brl0(q.left), leftText: (q.left < 0 ? 'Falta ' : 'Sobra ') + brl0(Math.abs(q.left)), hf: h(F), hs: h(S), hd: h(q.d), hx: h(q.x), hb: h(income), hi: h(q.inc),
-        pill: PILL[q.st][0], pillBg: PILL[q.st][1], pillFg: PILL[q.st][2], selected: i === sel, bg: i === sel ? '#DFE9F6' : 'transparent',
+        status: PILL[q.st][0], rule: PILL[q.st][1], fg: PILL[q.st][2], first: i === 0 || rows[i - 1].st !== q.st,
+        selected: i === sel, ring: i === sel ? 'inset 0 0 0 2px #10233A' : 'none',
         aria: cap(mName(q.m)) + ': ' + PILL[q.st][0] + ', sobra ' + brl(q.left), pick: () => this.setState({ sel: i }) })),
+      bands: bands.map((b) => ({ col: (b.a + 1) + ' / ' + (b.z + 2), label: PILL[b.st][0], rule: PILL[b.st][1], fg: PILL[b.st][2] })),
       debtSummary: !debts.length ? 'Nenhuma dívida cadastrada. Informe a parcela e quando ela termina.' : owed ? 'Faltam ' + brl(owed) + ' em parcelas. A última termina em ' + mName(lastEnd) + '.' : 'Todas as dívidas estão quitadas.',
       selName: cap(mName(r.m)), selLabel: r.left < 0 ? 'Falta' : 'Sobra', selLeft: brl(Math.abs(r.left)),
       sel: { wf: w(F), ws: w(S), wd: w(r.d), wx: w(r.x), wb: w(income), wi: w(r.inc) },
       selText: income <= 0 ? 'Preencha a renda base para ver quanto está comprometido.' : p(r.pct) + ' da renda base comprometida. ' + (r.left < 0 ? 'As contas passam do que entra.' : r.st === 'hold' && r.bonus ? (r.total > income ? 'A renda extra cobre a diferença neste mês.' : 'Passou do limite de ' + limit + '%, mas a renda extra dá folga neste mês.') : r.st === 'hold' ? 'Passou do seu limite de ' + limit + '%.' : 'Ainda cabem ' + brl(income * limit / 100 - r.total) + ' até o seu limite.'),
-      breakdown: [['Renda' + (r.bonus ? ' base' : ''), income, 'transparent']].concat(r.bonus ? [['Renda extra', r.bonus, '#A9DACD']] : [], [['Contas fixas', F, '#17365C'], ['Assinaturas', S, '#4C86E0'], ['Dívidas', r.d, '#DB6A2E'], ['Despesas do mês', r.x, '#9DB4CC'], ['Total de gastos', r.total, 'transparent']])
+      breakdown: [['Renda' + (r.bonus ? ' base' : ''), income, 'transparent']].concat(r.bonus ? [['Renda extra', r.bonus, COR.bonus]] : [], [['Contas fixas', F, COR.fixed], ['Assinaturas', S, COR.sub], ['Dívidas', r.d, COR.debt], ['Despesas do mês', r.x, COR.extra], ['Total de gastos', r.total, 'transparent']])
         .map((b) => ({ label: b[0], value: brl(b[1]), color: b[2], weight: b[0] === 'Total de gastos' ? '700' : '400' })),
       prev: () => this.setState({ sel: Math.max(0, sel - 1) }), next: () => this.setState({ sel: Math.min(11, sel + 1) }), noPrev: sel === 0, noNext: sel === 11,
       fixed: list(of('fixed')), subs: list(of('sub')), extras: list(extras),
@@ -287,58 +292,58 @@ class App extends Component {
 }
 
 const view = (v) => html`
-<div class="wrap" style="box-sizing: border-box; max-width: 1304px; margin: 0 auto; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 20px; font-family: Figtree, 'Segoe UI', sans-serif; color: #10233A">
+<div class="wrap" style="box-sizing: border-box; max-width: 1304px; margin: 0 auto; padding: 20px 32px 64px; display: flex; flex-direction: column; gap: 32px; font-family: Archivo, 'Segoe UI', sans-serif; color: #10233A">
 
-<header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
-<div style="font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; margin-right: auto; font-weight: 700; font-size: 26px">Fôlego</div>
-<div style="display: flex; gap: 8px">
-<button type="button" onClick=${v.exportData} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px">Exportar</button>
-<button type="button" onClick=${v.pickImport} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px">Importar</button>
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 16px; border-bottom: 1px solid #DCE3EA">
+<div style="margin-right: auto; font-weight: 800; font-stretch: 125%; font-size: 24px; letter-spacing: -0.01em">Fôlego</div>
+<div style="display: flex; gap: 4px">
+<button type="button" class="q" onClick=${v.exportData} style="min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Exportar</button>
+<button type="button" class="q" onClick=${v.pickImport} style="min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Importar</button>
 <input type="file" accept=".json,application/json" ref=${v.fileRef} onChange=${v.pickFile} tabindex="-1" aria-hidden="true" aria-label="Arquivo de backup" style="display: none" />
 </div>
-<button type="button" class="add" onClick=${v.addAny} style="min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Adicionar gasto</button>
+<button type="button" class="add" onClick=${v.addAny} style="min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer">Adicionar gasto</button>
 </header>
 
 ${v.hasNotice && html`
-<div role="status" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 16px; border-radius: 12px; background: #BFE5DB; color: #0E4A3D; font-size: 15px; font-weight: 600">
+<div role="status" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 16px; border-radius: 10px; background: #D3EDE0; color: #1D5A40; font-size: 15px; font-weight: 600">
 <span style="min-width: 0; padding: 6px 0; overflow-wrap: anywhere">${v.notice}</span>
-<button type="button" onClick=${v.closeNotice} style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #0E4A3D; font: inherit; font-weight: 700; cursor: pointer">Fechar</button>
+<button type="button" onClick=${v.closeNotice} style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #1D5A40; font: inherit; font-weight: 700; cursor: pointer">Fechar</button>
 </div>
 `}
 
 ${v.hasExample && html`
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 6px 8px 6px 16px; border-radius: 12px; background: #D8E3F0; font-size: 15px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 6px 8px 6px 16px; border-radius: 10px; background: #EEF2F6; font-size: 15px">
 <span style="padding: 6px 0">Os valores abaixo são de exemplo.</span>
-<button type="button" onClick=${v.clearExample} style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #17407E; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer">Limpar e usar os meus</button>
+<button type="button" onClick=${v.clearExample} style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: #17407E; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Limpar e usar os meus</button>
 </div>
 `}
 
-<div style="display: flex; flex-wrap: wrap; gap: 20px">
-<section aria-live="polite" style="box-sizing: border-box; flex: 999 1 560px; min-width: min(100%, 300px); padding: 36px 32px; border-radius: 18px; background: ${v.heroBg}; color: ${v.heroFg}; display: flex; flex-direction: column; justify-content: center; gap: 16px">
-<h1 class="big" style="margin: 0; max-width: 17em; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 46px; line-height: 1.08; text-wrap: balance">${v.headline}</h1>
-<p style="margin: 0; max-width: 56ch; font-size: 18px; line-height: 1.5; color: ${v.heroSub}">${v.subline}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px 56px">
+<section aria-live="polite" style="flex: 999 1 560px; min-width: min(100%, 300px); display: flex; flex-direction: column; gap: 14px">
+<h1 class="big" style="margin: 0; max-width: 15em; font-weight: 800; font-stretch: 112%; font-size: 54px; line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance; color: ${v.heroColor}">${v.headline}</h1>
+<p style="margin: 0; max-width: 58ch; font-size: 18px; line-height: 1.5; color: #33475E">${v.subline}</p>
 </section>
-<section style="box-sizing: border-box; min-width: 0; padding: 24px; border-radius: 18px; background: #FFFFFF; flex: 1 1 340px; display: flex; flex-direction: column; gap: 22px">
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
 <div style="display: flex; flex-direction: column; gap: 8px">
-<label for="renda" style="font-size: 16px; font-weight: 600">Renda base por mês</label>
-<div style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 68px; padding: 0 16px; border: 2px solid #1F5EDB; border-radius: 14px">
+<label for="renda" style="font-size: 15px; font-weight: 600">Renda base por mês</label>
+<div style="display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 64px; padding: 0 16px; border: 2px solid #1F5EDB; border-radius: 10px">
 <span style="font-size: 20px; color: #4B5F76">R$</span>
-<input id="renda" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value=${v.incomeText} onInput=${v.setIncome} onBlur=${v.fmtIncome} style="flex: 1 1 0; min-width: 0; height: 56px; padding: 0; border: 0; background: transparent; color: #10233A; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-size: 34px; font-weight: 700" />
+<input id="renda" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value=${v.incomeText} onInput=${v.setIncome} onBlur=${v.fmtIncome} style="flex: 1 1 0; min-width: 0; height: 56px; padding: 0; border: 0; background: transparent; color: #10233A; font: inherit; font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums" />
 </div>
 <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4B5F76">${v.incomeNote}</p>
-<button type="button" onClick=${v.addIncome} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap">Adicionar renda extra</button>
+<button type="button" class="q" onClick=${v.addIncome} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar renda extra</button>
 </div>
 <div style="display: flex; flex-direction: column; gap: 4px">
-<label for="limite" style="font-size: 16px; font-weight: 600">Segurar quando passar de ${v.limit}% da renda base</label>
+<label for="limite" style="font-size: 15px; font-weight: 600">Segurar quando passar de ${v.limit}% da renda base</label>
 <input id="limite" type="range" min="50" max="90" step="5" value=${v.limit} onInput=${v.setLimit} style="width: 100%; height: 44px; margin: 0; accent-color: #1F5EDB" />
 </div>
-</section>
+</div>
 </div>
 
-<section style="box-sizing: border-box; min-width: 0; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 20px">
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px">
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.2">Próximos 12 meses</h2>
-<div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: #33475E"><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #17365C"></span>Contas fixas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #4C86E0"></span>Assinaturas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #DB6A2E"></span>Dívidas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #9DB4CC"></span>Despesas do mês</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: #A9DACD"></span>Renda extra</span></div>
+<section style="min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px">
+<h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Próximos 12 meses</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: #33475E"><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.fixed}"></span>Contas fixas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.sub}"></span>Assinaturas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.debt}"></span>Dívidas</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.extra}"></span>Despesas do mês</span><span style="display: inline-flex; align-items: center; gap: 7px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 3px; background: ${COR.bonus}"></span>Renda extra</span></div>
 </div>
 <div class="desk" tabindex="0" role="region" aria-label="Linha do tempo dos próximos 12 meses" style="overflow-x: auto">
 <div class="tl-in">
@@ -354,18 +359,17 @@ ${v.hasIncome && html`
 </div>
 <div style="position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr))">
 ${v.months.map((m) => html`
-<button type="button" class="row" onClick=${m.pick} aria-pressed=${m.selected} aria-label=${m.aria} style="position: relative; min-width: 0; padding: 10px 0 10px; border: 0; border-radius: 12px; background: ${m.bg}; color: #10233A; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center">
-<span style="position: relative; width: 60%; height: 200px; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 6px; overflow: hidden">
-<span style="position: absolute; left: 0; right: 0; bottom: 0; height: ${m.hi}; background: #A9DACD"></span>
-<span style="position: absolute; left: 0; right: 0; bottom: 0; height: ${m.hb}; background: #E3EAF2"></span>
-<span style="position: relative; flex: 0 0 auto; height: ${m.hf}; background: #17365C"></span>
-<span style="position: relative; flex: 0 0 auto; height: ${m.hs}; background: #4C86E0"></span>
-<span style="position: relative; flex: 0 0 auto; height: ${m.hd}; background: #DB6A2E"></span>
-<span style="position: relative; flex: 0 0 auto; height: ${m.hx}; background: #9DB4CC"></span>
+<button type="button" class="row" onClick=${m.pick} aria-pressed=${m.selected} aria-label=${m.aria} style="position: relative; min-width: 0; padding: 10px 0; border: 0; border-radius: 10px; box-shadow: ${m.ring}; color: #10233A; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center">
+<span style="position: relative; width: 60%; height: 200px; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px; overflow: hidden">
+<span style="position: absolute; left: 0; right: 0; bottom: 0; height: ${m.hi}; background: ${COR.bonus}"></span>
+<span style="position: absolute; left: 0; right: 0; bottom: 0; height: ${m.hb}; background: ${COR.base}"></span>
+<span style="position: relative; flex: 0 0 auto; height: ${m.hf}; background: ${COR.fixed}"></span>
+<span style="position: relative; flex: 0 0 auto; height: ${m.hs}; background: ${COR.sub}"></span>
+<span style="position: relative; flex: 0 0 auto; height: ${m.hd}; background: ${COR.debt}"></span>
+<span style="position: relative; flex: 0 0 auto; height: ${m.hx}; background: ${COR.extra}"></span>
 </span>
-<span style="margin-top: 8px; font-size: 15px; line-height: 20px; font-weight: 700">${m.short}</span>
-<span style="margin-top: 6px; font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap">${m.left}</span>
-<span style="margin-top: 6px; padding: 0 8px; border-radius: 7px; font-size: 13px; line-height: 24px; font-weight: 700; background: ${m.pillBg}; color: ${m.pillFg}">${m.pill}</span>
+<span style="margin-top: 8px; font-size: 15px; line-height: 20px; font-weight: 700; font-stretch: 87.5%">${m.short}</span>
+<span style="margin-top: 6px; font-size: 13px; line-height: 20px; font-stretch: 87.5%; font-variant-numeric: tabular-nums; white-space: nowrap">${m.left}</span>
 </button>
 `)}
 ${v.hasIncome && html`
@@ -376,7 +380,13 @@ ${v.hasIncome && html`
 `}
 </div>
 </div>
-<div style="display: flex; flex-direction: column; margin-top: 16px">
+<div class="tl" style="margin-top: 4px">
+<div class="tl-left" style="padding-top: 10px; font-size: 13px; line-height: 20px; color: #4B5F76">Situação</div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr))">
+${v.bands.map((b) => html`<div style="grid-column: ${b.col}; margin: 0 4px; padding-top: 6px; border-top: 4px solid ${b.rule}; font-size: 14px; line-height: 20px; font-weight: 700; color: ${b.fg}; white-space: nowrap">${b.label}</div>`)}
+</div>
+</div>
+<div style="display: flex; flex-direction: column; margin-top: 20px">
 ${v.bonuses.map((d) => html`
 <div class="tl" style="border-top: 1px solid #E1E8F0">
 <button type="button" class="tl-left row" onClick=${d.edit} aria-label=${d.editLabel} style="min-width: 0; min-height: 64px; padding: 8px 10px 8px 0; border: 0; color: #10233A; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px">
@@ -384,7 +394,7 @@ ${v.bonuses.map((d) => html`
 <span style="font-size: 13px; color: #4B5F76; font-variant-numeric: tabular-nums">${d.info}</span>
 </button>
 <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center">
-${d.visible && html`<div style="grid-column: ${d.col}; box-sizing: border-box; height: 32px; margin: 0 5px; padding: 0 6px; border-radius: 8px; background: #BFE5DB; color: #0E4A3D; font-size: 13px; line-height: 32px; font-weight: 700; text-align: right; white-space: nowrap; overflow: hidden">${d.until}</div>`}
+${d.visible && html`<div style="grid-column: ${d.col}; box-sizing: border-box; height: 32px; margin: 0 4px; padding: 0 8px; border-radius: 6px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; text-align: right; white-space: nowrap; overflow: hidden">${d.until}</div>`}
 ${d.hidden && html`<div style="grid-column: 1 / -1; padding: 0 10px; font-size: 14px; color: #4B5F76">${d.outside}</div>`}
 </div>
 </div>
@@ -396,7 +406,7 @@ ${v.debts.map((d) => html`
 <span style="font-size: 13px; color: #4B5F76; font-variant-numeric: tabular-nums">${d.info}</span>
 </button>
 <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center">
-${d.visible && html`<div style="grid-column: ${d.col}; box-sizing: border-box; height: 32px; margin: 0 5px; padding: 0 9px; border-radius: 8px; background: #F6CDB4; color: #6B2A08; font-size: 13px; line-height: 32px; font-weight: 700; text-align: right; white-space: nowrap; overflow: hidden">${d.until}</div>`}
+${d.visible && html`<div style="grid-column: ${d.col}; box-sizing: border-box; height: 32px; margin: 0 4px; padding: 0 8px; border-radius: 6px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; text-align: right; white-space: nowrap; overflow: hidden">${d.until}</div>`}
 ${d.hidden && html`<div style="grid-column: 1 / -1; padding: 0 10px; font-size: 14px; color: #4B5F76">${d.outside}</div>`}
 </div>
 </div>
@@ -406,36 +416,36 @@ ${d.hidden && html`<div style="grid-column: 1 / -1; padding: 0 10px; font-size: 
 </div>
 <div class="mob" style="flex-direction: column; gap: 16px">
 ${v.hasIncome && html`<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4B5F76">Fundo cinza: renda base. Traço vermelho: limite de ${v.limit}%.</p>`}
-<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; flex-direction: column">
 ${v.months.map((m) => html`
-<button type="button" class="row" onClick=${m.pick} aria-pressed=${m.selected} aria-label=${m.aria} style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 84px; align-items: center; gap: 10px; min-height: 56px; padding: 8px; border: 0; border-radius: 12px; background: ${m.bg}; color: #10233A; font: inherit; text-align: left; cursor: pointer">
-<span style="font-size: 15px; font-weight: 700">${m.short}</span>
+<button type="button" class="row" onClick=${m.pick} aria-pressed=${m.selected} aria-label=${m.aria} style="display: grid; grid-template-columns: 48px minmax(0, 1fr) 72px; align-items: center; gap: 10px; min-height: 56px; padding: 8px 8px 8px 12px; border: 0; border-left: 4px solid ${m.rule}; border-radius: 0 10px 10px 0; box-shadow: ${m.ring}; color: #10233A; font: inherit; text-align: left; cursor: pointer">
+<span style="font-size: 15px; font-weight: 700; font-stretch: 87.5%">${m.short}</span>
 <span style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
 <span style="position: relative; padding: 3px 0">
 <span style="position: relative; display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden">
-<span style="position: absolute; top: 0; bottom: 0; left: 0; width: ${m.hi}; background: #A9DACD"></span>
-<span style="position: absolute; top: 0; bottom: 0; left: 0; width: ${m.hb}; background: #E3EAF2"></span>
-<span style="position: relative; flex: 0 0 auto; width: ${m.hf}; background: #17365C"></span>
-<span style="position: relative; flex: 0 0 auto; width: ${m.hs}; background: #4C86E0"></span>
-<span style="position: relative; flex: 0 0 auto; width: ${m.hd}; background: #DB6A2E"></span>
-<span style="position: relative; flex: 0 0 auto; width: ${m.hx}; background: #9DB4CC"></span>
+<span style="position: absolute; top: 0; bottom: 0; left: 0; width: ${m.hi}; background: ${COR.bonus}"></span>
+<span style="position: absolute; top: 0; bottom: 0; left: 0; width: ${m.hb}; background: ${COR.base}"></span>
+<span style="position: relative; flex: 0 0 auto; width: ${m.hf}; background: ${COR.fixed}"></span>
+<span style="position: relative; flex: 0 0 auto; width: ${m.hs}; background: ${COR.sub}"></span>
+<span style="position: relative; flex: 0 0 auto; width: ${m.hd}; background: ${COR.debt}"></span>
+<span style="position: relative; flex: 0 0 auto; width: ${m.hx}; background: ${COR.extra}"></span>
 </span>
 ${v.hasIncome && html`<span style="position: absolute; top: 0; bottom: 0; left: ${v.limitRow}; width: 2px; background: #A33B0B"></span>`}
 </span>
-<span style="font-size: 13px; line-height: 18px; color: #33475E; font-variant-numeric: tabular-nums; white-space: nowrap">${m.leftText}</span>
+<span style="font-size: 13px; line-height: 18px; color: #33475E; font-stretch: 87.5%; font-variant-numeric: tabular-nums; white-space: nowrap">${m.leftText}</span>
 </span>
-<span style="justify-self: end; padding: 0 8px; border-radius: 7px; font-size: 13px; line-height: 24px; font-weight: 700; background: ${m.pillBg}; color: ${m.pillFg}">${m.pill}</span>
+<span style="justify-self: end; font-size: 14px; font-weight: 700; color: ${m.fg}">${m.first ? m.status : ''}</span>
 </button>
 `)}
 </div>
 <div style="display: flex; flex-direction: column">
 ${v.spans.map((d) => html`
-<button type="button" class="row" onClick=${d.edit} aria-label=${d.editLabel} style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; padding: 8px; border: 0; border-top: 1px solid #E1E8F0; background: transparent; color: #10233A; font: inherit; text-align: left; cursor: pointer">
+<button type="button" class="row" onClick=${d.edit} aria-label=${d.editLabel} style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; padding: 8px; border: 0; border-top: 1px solid #E1E8F0; color: #10233A; font: inherit; text-align: left; cursor: pointer">
 <span style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
 <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600">${d.name}</span>
 <span style="font-size: 13px; color: #4B5F76; font-variant-numeric: tabular-nums">${d.info}</span>
 </span>
-${d.visible && html`<span style="flex: 0 0 auto; padding: 0 9px; border-radius: 8px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; white-space: nowrap">${d.range}</span>`}
+${d.visible && html`<span style="flex: 0 0 auto; padding: 0 8px; border-radius: 6px; background: ${d.chipBg}; color: ${d.chipFg}; font-size: 13px; line-height: 32px; font-weight: 700; white-space: nowrap">${d.range}</span>`}
 ${d.hidden && html`<span style="flex: 0 1 auto; max-width: 55%; font-size: 13px; line-height: 1.35; color: #4B5F76; text-align: right">${d.outside}</span>`}
 </button>
 `)}
@@ -444,38 +454,35 @@ ${d.hidden && html`<span style="flex: 0 1 auto; max-width: 55%; font-size: 13px;
 ${(v.noneHere || v.hasOthers) && html`
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px">
 ${v.noneHere && html`<p style="margin: 0; font-size: 15px; line-height: 1.45; color: #4B5F76">${v.noneText}</p>`}
-${v.hasOthers && html`<button type="button" onClick=${v.toggleOthers} style="min-height: 44px; padding: 0 4px; border: 0; border-radius: 10px; background: transparent; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer">${v.othersLabel}</button>`}
+${v.hasOthers && html`<button type="button" class="q" onClick=${v.toggleOthers} style="min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">${v.othersLabel}</button>`}
 </div>
 `}
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid #E1E8F0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid #E1E8F0">
 <div style="font-size: 16px; line-height: 1.45">${v.debtSummary}</div>
-<div style="display: flex; flex-wrap: wrap; gap: 10px">
-<button type="button" onClick=${v.addIncome} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap">Adicionar renda extra</button>
-<button type="button" onClick=${v.addDebt} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap">Adicionar dívida</button>
-</div>
+<button type="button" class="q" onClick=${v.addDebt} style="min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar dívida</button>
 </div>
 </section>
 
-<section style="box-sizing: border-box; min-width: 0; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-wrap: wrap; gap: 28px 56px">
+<section style="min-width: 0; padding-top: 32px; border-top: 1px solid #DCE3EA; display: flex; flex-wrap: wrap; gap: 28px 56px">
 <div style="flex: 999 1 460px; min-width: min(100%, 280px); display: flex; flex-direction: column; gap: 18px">
 <div style="display: flex; align-items: center; gap: 8px">
 <button type="button" aria-label="Mês anterior" onClick=${v.prev} disabled=${v.noPrev} style="width: 44px; height: 44px; padding: 0; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #10233A; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 6 9l5 5"></path></svg></button>
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.2; flex: 0 1 auto; min-width: 9em; text-align: center">${v.selName}</h2>
+<h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2; flex: 0 1 auto; min-width: 9em; text-align: center">${v.selName}</h2>
 <button type="button" aria-label="Próximo mês" onClick=${v.next} disabled=${v.noNext} style="width: 44px; height: 44px; padding: 0; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #10233A; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"></path></svg></button>
 </div>
 <div>
 <div style="font-size: 16px; color: #4B5F76">${v.selLabel}</div>
-<div style="font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 52px; line-height: 1.1">${v.selLeft}</div>
+<div style="font-weight: 800; font-size: 56px; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">${v.selLeft}</div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="position: relative; padding: 5px 0">
-<div aria-hidden="true" style="position: relative; display: flex; gap: 2px; height: 22px; border-radius: 7px; overflow: hidden; background: #E3EAF2">
-<div style="position: absolute; top: 0; bottom: 0; left: 0; width: ${v.sel.wi}; background: #A9DACD"></div>
-<div style="position: absolute; top: 0; bottom: 0; left: 0; width: ${v.sel.wb}; background: #E3EAF2"></div>
-<div style="position: relative; flex: 0 0 auto; width: ${v.sel.wf}; background: #17365C"></div>
-<div style="position: relative; flex: 0 0 auto; width: ${v.sel.ws}; background: #4C86E0"></div>
-<div style="position: relative; flex: 0 0 auto; width: ${v.sel.wd}; background: #DB6A2E"></div>
-<div style="position: relative; flex: 0 0 auto; width: ${v.sel.wx}; background: #9DB4CC"></div>
+<div aria-hidden="true" style="position: relative; display: flex; gap: 2px; height: 22px; border-radius: 4px; overflow: hidden; background: ${COR.base}">
+<div style="position: absolute; top: 0; bottom: 0; left: 0; width: ${v.sel.wi}; background: ${COR.bonus}"></div>
+<div style="position: absolute; top: 0; bottom: 0; left: 0; width: ${v.sel.wb}; background: ${COR.base}"></div>
+<div style="position: relative; flex: 0 0 auto; width: ${v.sel.wf}; background: ${COR.fixed}"></div>
+<div style="position: relative; flex: 0 0 auto; width: ${v.sel.ws}; background: ${COR.sub}"></div>
+<div style="position: relative; flex: 0 0 auto; width: ${v.sel.wd}; background: ${COR.debt}"></div>
+<div style="position: relative; flex: 0 0 auto; width: ${v.sel.wx}; background: ${COR.extra}"></div>
 </div>
 <div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: ${v.limitLeft}; width: 3px; border-radius: 2px; background: #A33B0B"></div>
 </div>
@@ -492,76 +499,68 @@ ${v.breakdown.map((b) => html`
 </div>
 </section>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; align-items: start">
-<section style="box-sizing: border-box; min-width: 0; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
-<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.2; font-size: 19px">Contas fixas</h2>
+<div style="padding-top: 32px; border-top: 1px solid #DCE3EA; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px 48px; align-items: start">
+<section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Contas fixas</h2>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.fixedTotal}</div>
 </div>
-<button type="button" onClick=${v.addFixed} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap">Adicionar</button>
-</div>
-
-${v.noFixed && html`<p style="margin: 0; padding: 16px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Aluguel, energia, internet: o que chega todo mês.</p>`}
+${v.noFixed && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Aluguel, energia, internet: o que chega todo mês.</p>`}
 <div style="display: flex; flex-direction: column">
 ${v.fixed.map((it) => html`
 <div style="display: flex; align-items: center; border-top: 1px solid #E1E8F0; opacity: ${it.opacity}">
-<button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 6px; border: 0; background: transparent; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
+<button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 6px; border: 0; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${it.name}</span>
 <span style="font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">${it.valueText}</span>
 </button>
 </div>
 `)}
 </div>
+<button type="button" class="q" onClick=${v.addFixed} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar conta fixa</button>
 </section>
-<section style="box-sizing: border-box; min-width: 0; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
-<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.2; font-size: 19px">Assinaturas</h2>
+<section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Assinaturas</h2>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.subsTotal}</div>
 </div>
-<button type="button" onClick=${v.addSub} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap">Adicionar</button>
-</div>
 <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4B5F76">Desmarque uma para ver quanto sobraria sem ela.</p>
-${v.noSubs && html`<p style="margin: 0; padding: 16px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Streaming, música, academia: o que renova sozinho.</p>`}
+${v.noSubs && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Streaming, música, academia: o que renova sozinho.</p>`}
 <div style="display: flex; flex-direction: column">
 ${v.subs.map((it) => html`
 <div style="display: flex; align-items: center; border-top: 1px solid #E1E8F0; opacity: ${it.opacity}">
-<label style="flex: 0 0 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer"><input type="checkbox" aria-label=${it.toggleLabel} checked=${it.on} onChange=${it.toggle} style="width: 20px; height: 20px; margin: 0; accent-color: #1F5EDB" /></label><button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 6px; border: 0; background: transparent; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
+<label style="flex: 0 0 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer"><input type="checkbox" aria-label=${it.toggleLabel} checked=${it.on} onChange=${it.toggle} style="width: 20px; height: 20px; margin: 0; accent-color: #1F5EDB" /></label><button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 6px; border: 0; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${it.name}</span>
 <span style="font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">${it.valueText}</span>
 </button>
 </div>
 `)}
 </div>
+<button type="button" class="q" onClick=${v.addSub} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar assinatura</button>
 </section>
-<section style="box-sizing: border-box; min-width: 0; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
-<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.2; font-size: 19px">Despesas do mês</h2>
+<section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Despesas do mês</h2>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.extrasTotal}</div>
 </div>
-<button type="button" onClick=${v.addExtra} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 10px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap">Adicionar</button>
-</div>
-
-${v.noExtras && html`<p style="margin: 0; padding: 16px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Nenhuma despesa avulsa neste mês.</p>`}
+${v.noExtras && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Nenhuma despesa avulsa neste mês.</p>`}
 <div style="display: flex; flex-direction: column">
 ${v.extras.map((it) => html`
 <div style="display: flex; align-items: center; border-top: 1px solid #E1E8F0; opacity: ${it.opacity}">
-<button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 6px; border: 0; background: transparent; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
+<button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 6px; border: 0; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
 <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${it.name}</span>
 <span style="font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">${it.valueText}</span>
 </button>
 </div>
 `)}
 </div>
+<button type="button" class="q" onClick=${v.addExtra} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar despesa do mês</button>
 </section>
 </div>
 
 ${v.open && html`
 <div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; display: flex; background: rgba(16, 35, 58, 0.55)">
 <form role="dialog" aria-modal="true" aria-label=${v.formTitle} onSubmit=${v.save} onKeyDown=${v.formKey} style="box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 18px">
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.2">${v.formTitle}</h2>
+<h2 style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">${v.formTitle}</h2>
 ${v.isNew && html`
 <div role="group" aria-label="Tipo de gasto" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
 ${v.kinds.map((k) => html`
@@ -647,7 +646,7 @@ ${v.isEdit && html`<button type="button" onClick=${v.remove} style="min-height: 
 ${v.importing && html`
 <div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; display: flex; background: rgba(16, 35, 58, 0.55)">
 <div role="dialog" aria-modal="true" aria-label="Substituir os dados deste aparelho?" onKeyDown=${v.importKey} style="box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 24px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
-<h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Trebuchet MS', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.2">Substituir os dados deste aparelho?</h2>
+<h2 style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">Substituir os dados deste aparelho?</h2>
 <div style="display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.45">
 <div><strong>No arquivo:</strong> <span>${v.fileInfo}</span></div>
 <div><strong>Aqui:</strong> <span>${v.hereInfo}</span></div>
