@@ -13,6 +13,14 @@ App pessoal de gestão financeira, em português do Brasil. Responde a uma pergu
 - **Sem build.** Os arquivos do repositório são os que rodam no navegador. Não introduza bundler, TypeScript ou framework sem combinar antes.
 - Textos da interface em português, curtos e diretos.
 
+## Versão
+
+`VERSION` no topo do `app.js`. Aparece no rodapé e vai no backup exportado. Suba antes de cada publicação:
+
+- correção: último número (1.0.0 → 1.0.1)
+- recurso novo: número do meio (1.0.1 → 1.1.0)
+- mudança que quebra backups antigos: primeiro número (1.1.0 → 2.0.0)
+
 ## Rodar
 
 ```
@@ -41,7 +49,8 @@ Abra http://localhost:8000. Abrir o `index.html` com dois cliques não funciona,
 
 - **Sem cards.** Seções separadas por espaço e uma linha. Só formulário e avisos flutuam.
 - **Cantos quase retos:** `border-radius: 2px` em campos, botões, avisos, chips e janelas; 1px nos quadradinhos da legenda.
-- **Cor só quando informa.** Gastos em tons de tinta, laranja só para dívidas, vermelho só para segurar, âmbar para atenção, verde para folga (meses livres e renda extra). As cores das categorias ficam em `COR`, no topo do `app.js`. O azul `#1F5EDB` é só de ação: botão principal, campo da renda, seleção.
+- **Cor só quando informa.** Gastos em tons de tinta, laranja só para dívidas, vermelho só para segurar, âmbar para atenção, verde para folga (meses livres e renda extra). As cores das categorias ficam em `COR`, no topo do `app.js`. O azul `#1F5EDB` é só de ação: botão principal, campo em foco, seleção.
+- **Campos:** borda cinza parada, azul de 2px no foco, sem contorno por fora. Vem das classes `.field` (input e select) e `.money` (caixa da renda) no `style.css`; não coloque `border` inline neles.
 - **Uma fonte:** Archivo, com eixo de largura. Mais larga no título e na marca (`font-stretch` 112% a 125%), mais estreita nos meses e valores do gráfico (87,5%). Números com `tabular-nums`.
 - **Um botão principal**, "Adicionar gasto". Os outros "Adicionar" são links no fim de cada lista.
 - A abertura é a resposta escrita logo acima da régua dos 12 meses, que marca os trechos de Segurar, Atenção e Livre.
@@ -67,7 +76,7 @@ Chave no `localStorage`: `folego:v1`.
 | `fixed` | Conta fixa, todo mês | nenhum |
 | `sub` | Assinatura, todo mês. `on: false` tira do cálculo | nenhum |
 | `debt` | Dívida parcelada. `value` é a parcela | `start`, `end` |
-| `extra` | Despesa de um mês só | `month` |
+| `extra` | Despesa de um mês só | `month`; opcional `less`: ids de assinaturas e dívidas que ela já inclui (fatura de cartão) |
 | `income` | Renda extra: bico, 13º, férias | `start`, `end` |
 
 - **Mês é um número inteiro:** `ano * 12 + mês`, com janeiro = 0. Dezembro de 2026 = `2026 * 12 + 11`. `start` e `end` são inclusivos.
@@ -76,6 +85,7 @@ Chave no `localStorage`: `folego:v1`.
 ## Regras de cálculo
 
 - Total do mês = contas fixas + assinaturas ligadas + parcelas ativas + despesas daquele mês.
+- Despesa com `less` conta só o valor menos os itens marcados (`net()`), nunca abaixo de zero. Assinatura marcada desconta mesmo desligada; dívida só se estiver ativa no mês da despesa. Id de item excluído é ignorado: a despesa volta a contar o valor cheio.
 - **Sobra** = renda base + rendas extras do mês − total.
 - **Comprometido** = total ÷ **renda base**. A renda extra não entra, de propósito: 13º ou bico não deve liberar mais gasto. Por isso um mês pode ser "Segurar" e ainda ter sobra.
 - Situação do mês, com `limit` em 80:
@@ -89,7 +99,7 @@ Chave no `localStorage`: `folego:v1`.
 
 ## Exportar e importar
 
-- Formato: `{ app: 'folego', version: 1, exportedAt, data }`, com `data` igual ao objeto acima.
+- Formato: `{ app: 'folego', version: 1, appVersion, exportedAt, data }`, com `data` igual ao objeto acima. `version` é a versão do formato dos dados; `appVersion` é a do app que exportou.
 - Importar **substitui** tudo, não junta. O app confirma antes e avisa se o arquivo for mais antigo.
 - `readBackup()` valida e copia **só os campos que conhece**.
 

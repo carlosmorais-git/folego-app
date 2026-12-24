@@ -2,6 +2,9 @@
 body{margin:0;background:#FFFFFF}
 a{color:#17407E}a:hover{color:#10233A}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2F6FE0;outline-offset:2px}
+.field,.money{border:1px solid #8496AB}
+.field:focus,.money:focus-within{outline:none;border-color:#1F5EDB;box-shadow:inset 0 0 0 1px #1F5EDB}
+.money input:focus-visible{outline:none}
 .row,.q{background:transparent}
 .row:hover,.q:hover{background:#EEF2F6}
 .tl{display:grid;grid-template-columns:176px minmax(0,1fr)}
