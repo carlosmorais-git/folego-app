@@ -3,7 +3,7 @@ import { html, render, Component } from './vendor/htm-preact.js';
 const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const KEY = 'folego:v1';
 // Versão do app. Suba a cada publicação: correção 1.0.1, recurso novo 1.1.0, mudança que quebra backups 2.0.0.
-const VERSION = '2.0.1';
+const VERSION = '2.1.0';
 const KINDS = { fixed: 'Conta fixa', sub: 'Assinatura', debt: 'Dívida', extra: 'Despesa do mês', income: 'Renda extra' };
 const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente' };
 // Cor só quando informa: gastos em tons de tinta, laranja só para dívidas, verde para folga.
@@ -43,6 +43,17 @@ const when = (t) => {
   return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' às ' + z(d.getHours()) + ':' + z(d.getMinutes());
 };
 const isMonth = (m) => Number.isInteger(m) && m >= 24000 && m < 25212;
+// Parcela paga: dívida guarda paid = { mês: 'AAAA-MM-DD' }, com o dia em que o pagamento foi marcado.
+const today = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+const dmy = (s) => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4);
+const keepPaid = (paid, start, end) => {
+  const out = {};
+  Object.keys(paid && typeof paid === 'object' ? paid : {}).forEach((k) => {
+    const m = Number(k), at = paid[k];
+    if (isMonth(m) && m >= start && m <= end && typeof at === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(at)) out[m] = at;
+  });
+  return Object.keys(out).length ? out : null;
+};
 // Despesa do mês pode ser uma fatura que já inclui assinaturas e parcelas cadastradas: elas não contam duas vezes.
 const inBill = (e, items) => items.filter((y) => (e.less || []).includes(y.id) && (y.kind === 'sub' || y.kind === 'debt' && y.start <= e.month && y.end >= e.month));
 const net = (e, items) => Math.max(0, e.value - inBill(e, items).reduce((t, y) => t + y.value, 0));
@@ -65,6 +76,8 @@ const readBackup = (text) => {
     const it = { id, kind: x.kind, name: x.name.trim().slice(0, 80), value: x.value, on: x.on !== false };
     if (x.ex === true) it.ex = true;
     if (span) { it.start = x.start; it.end = x.end; }
+    const paid = x.kind === 'debt' ? keepPaid(x.paid, x.start, x.end) : null;
+    if (paid) it.paid = paid;
     if (x.kind === 'extra') {
       it.month = x.month;
       const less = Array.isArray(x.less) ? x.less.filter((s) => typeof s === 'string').slice(0, 200) : [];
@@ -174,7 +187,18 @@ class App extends Component {
     if (span) { it.start = start; it.end = end; }
     if (f.kind === 'extra') it.month = start;
     if (less.length) it.less = less.map((y) => y.id);
+    const paid = f.kind === 'debt' && old ? keepPaid(old.paid, start, end) : null;
+    if (paid) it.paid = paid;
     this.put({ items: old ? items.map((x) => (x.id === f.id ? it : x)) : items.concat(it) }, { form: null, error: '' });
+  }
+  togglePaid(id, m) {
+    this.put({ items: this.state.data.items.map((x) => {
+      if (x.id !== id) return x;
+      const paid = Object.assign({}, x.paid), y = Object.assign({}, x);
+      if (paid[m]) delete paid[m]; else paid[m] = today();
+      if (Object.keys(paid).length) y.paid = paid; else delete y.paid;
+      return y;
+    }) });
   }
 
   renderVals() {
@@ -233,7 +257,8 @@ class App extends Component {
     });
     const extras = of('extra').filter((x) => x.month === r.m), off = of('sub').filter((x) => !x.on);
     const debts = of('debt').slice().sort((a, b) => a.end - b.end);
-    const nLeft = (x) => Math.max(0, x.end - Math.max(x.start, base) + 1);
+    const nLeft = (x) => { let k = 0; for (let m = Math.max(x.start, base); m <= x.end; m++) if (!(x.paid && x.paid[m])) k++; return k; };
+    const due = debts.filter((x) => x.start <= r.m && x.end >= r.m), duePaid = due.filter((x) => x.paid && x.paid[r.m]).length;
     const owed = debts.reduce((t, x) => t + nLeft(x) * x.value, 0), lastEnd = Math.max(...debts.map((x) => x.end));
     const top = (frac) => 10 + 200 * (1 - frac);
     const iT = top(income / max), lT = top(income * limit / 100 / max);
@@ -259,6 +284,8 @@ class App extends Component {
     const fm = Number(f.sy) * 12 + Number(f.sm), fless = f.less || [];
     const billOpts = f.kind !== 'extra' ? [] : items.filter((y) => y.kind === 'sub' || y.kind === 'debt' && y.start <= fm && y.end >= fm);
     const billLess = billOpts.filter((y) => fless.includes(y.id)).reduce((t, y) => t + y.value, 0);
+    const editing = f.id ? items.find((x) => x.id === f.id) : null, hist = editing && editing.kind === 'debt' && editing.paid ? editing.paid : {};
+    const histText = Object.keys(hist).sort((a, b) => a - b).map((k) => mShort(Number(k)) + ' em ' + dmy(hist[k]));
 
     const inc = pending && pending.data, mine = data.updatedAt || 0, count = (k) => k + (k === 1 ? ' lançamento' : ' lançamentos');
     return {
@@ -289,6 +316,9 @@ class App extends Component {
         aria: cap(mName(q.m)) + ': ' + PILL[q.st][0] + ', sobra ' + brl(q.left), pick: () => this.setState({ sel: i }) })),
       bands: bands.map((b) => ({ col: (b.a + 1) + ' / ' + (b.z + 2), label: PILL[b.st][0], rule: PILL[b.st][1], fg: PILL[b.st][2] })),
       debtSummary: !debts.length ? 'Nenhuma dívida cadastrada. Informe a parcela e quando ela termina.' : owed ? 'Faltam ' + brl(owed) + ' em parcelas. A última termina em ' + mName(lastEnd) + '.' : 'Todas as dívidas estão quitadas.',
+      hasDue: due.length > 0, dueTitle: 'Parcelas de ' + MES[r.m % 12], dueCount: duePaid + ' de ' + due.length + (due.length === 1 ? ' paga' : ' pagas'),
+      due: due.map((x) => { const at = x.paid && x.paid[r.m]; return { name: x.name, valueText: brl(x.value), paid: !!at, paidText: at ? 'Paga em ' + dmy(at) : '',
+        action: at ? 'Desfazer' : 'Marcar como paga', actionLabel: at ? 'Desfazer pagamento de ' + x.name : 'Marcar como paga: ' + x.name, toggle: () => this.togglePaid(x.id, r.m) }; }),
       selName: cap(mName(r.m)), selLabel: r.left < 0 ? 'Falta' : 'Sobra', selLeft: brl(Math.abs(r.left)),
       sel: { wf: w(F), ws: w(S), wd: w(r.d), wx: w(r.x), wb: w(income), wi: w(r.inc) },
       selText: income <= 0 ? 'Preencha a renda base para ver quanto está comprometido.' : p(r.pct) + ' da renda base comprometida. ' + (r.left < 0 ? 'As contas passam do que entra.' : r.st === 'hold' && r.bonus ? (r.total > income ? 'A renda extra cobre a diferença neste mês.' : 'Passou do limite de ' + limit + '%, mas a renda extra dá folga neste mês.') : r.st === 'hold' ? 'Passou do seu limite de ' + limit + '%.' : 'Ainda cabem ' + brl(income * limit / 100 - r.total) + ' até o seu limite.'),
@@ -308,6 +338,7 @@ class App extends Component {
       hasBillOpts: billOpts.length > 0,
       billOpts: billOpts.map((y) => ({ name: y.name, kindText: y.kind === 'sub' ? 'Assinatura' : 'Parcela', valueText: brl(y.value), on: fless.includes(y.id), toggle: () => this.toggleLess(y.id) })),
       billPreview: !billLess ? '' : billLess > v ? 'O que você marcou passa do valor da despesa.' : 'Entra ' + brl(v - billLess) + ' como despesa do mês.',
+      hasPaidHist: histText.length > 0, paidHist: 'Pagas: ' + histText.join(', ') + '.',
       debtPreview: n > 0 && n < 1200 ? n + (n === 1 ? ' parcela' : ' parcelas') + (v ? ', ' + brl(n * v) + ' no total' : '') : 'A última parcela não pode vir antes da primeira.',
       nameRef: this.nameRef, setName: this.field('name'), setValue: this.field('value'), setSm: this.setStart('sm'), setSy: this.setStart('sy'), setEm: this.field('em'), setEy: this.field('ey'),
       save: (e) => this.save(e), close: () => this.setState({ form: null, error: '' }), formKey: (e) => { if (e.key === 'Escape') this.setState({ form: null, error: '' }); },
@@ -524,6 +555,28 @@ ${v.breakdown.map((b) => html`
 </div>
 `)}
 </div>
+${v.hasDue && html`
+<div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px">
+<h3 style="margin: 0; font-weight: 700; font-size: 18px; line-height: 1.2">${v.dueTitle}</h3>
+<div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.dueCount}</div>
+</div>
+<div style="display: flex; flex-direction: column">
+${v.due.map((d) => html`
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 56px; padding: 6px 0; border-top: 1px solid #E1E8F0">
+<span style="flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px">${d.name}</span>
+<span style="font-size: 14px; color: #4B5F76; font-variant-numeric: tabular-nums">${d.valueText}</span>
+</span>
+<span style="margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 12px">
+${d.paid && html`<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: #1D5A40"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5"></path></svg>${d.paidText}</span>`}
+<button type="button" class="q" onClick=${d.toggle} aria-label=${d.actionLabel} style="min-height: 44px; padding: 0 8px; margin-right: -8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">${d.action}</button>
+</span>
+</div>
+`)}
+</div>
+</div>
+`}
 </section>
 
 <div style="padding-top: 32px; border-top: 1px solid #DCE3EA; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px 48px; align-items: start">
@@ -635,6 +688,7 @@ ${v.isDebt && html`
 </div>
 </fieldset>
 <div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #6B2A08">${v.debtPreview}</div>
+${v.hasPaidHist && html`<div style="font-size: 14px; line-height: 1.45; color: #1D5A40">${v.paidHist}</div>`}
 </div>
 `}
 ${v.isIncome && html`

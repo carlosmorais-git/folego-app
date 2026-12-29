@@ -75,16 +75,18 @@ Chave no `localStorage`: `folego:v1`.
 |---|---|---|
 | `fixed` | Conta fixa, todo mês | nenhum |
 | `sub` | Assinatura, todo mês. `on: false` tira do cálculo | nenhum |
-| `debt` | Dívida parcelada. `value` é a parcela | `start`, `end` |
+| `debt` | Dívida parcelada. `value` é a parcela | `start`, `end`; opcional `paid`: `{ mês: 'AAAA-MM-DD' }`, parcelas pagas e o dia em que foram marcadas |
 | `extra` | Despesa de um mês só | `month`; opcional `less`: ids de assinaturas e dívidas que ela já inclui (fatura de cartão) |
 | `income` | Renda extra: bico, 13º, férias | `start`, `end` |
 
 - **Mês é um número inteiro:** `ano * 12 + mês`, com janeiro = 0. Dezembro de 2026 = `2026 * 12 + 11`. `start` e `end` são inclusivos.
+- `paid` só guarda meses entre `start` e `end`. Mudar o período da dívida descarta as marcas que ficaram de fora. A data é a do aparelho no clique, não se digita.
 - `ex: true` marca item de exemplo. "Limpar e usar os meus" remove só esses. Editar um item tira a marca.
 
 ## Regras de cálculo
 
 - Total do mês = contas fixas + assinaturas ligadas + parcelas ativas + despesas daquele mês.
+- Parcela paga continua no total do mês: marcar como paga não muda a sobra. Só sai do "Faltam R$ X em parcelas" e da contagem "× N" da dívida.
 - Despesa com `less` conta só o valor menos os itens marcados (`net()`), nunca abaixo de zero. Assinatura marcada desconta mesmo desligada; dívida só se estiver ativa no mês da despesa. Id de item excluído é ignorado: a despesa volta a contar o valor cheio.
 - **Sobra** = renda base + rendas extras do mês − total.
 - **Comprometido** = total ÷ **renda base**. A renda extra não entra, de propósito: 13º ou bico não deve liberar mais gasto. Por isso um mês pode ser "Segurar" e ainda ter sobra.
@@ -129,5 +131,5 @@ Confira no navegador, em largura de computador e de celular (390px):
 
 Nada aqui está decidido. Só faça se for pedido.
 
-- Marcar conta como paga e mostrar o vencimento
+- Marcar conta fixa e assinatura como paga, e mostrar o vencimento
 - API em Django com login, para sincronizar os aparelhos sem arquivo
