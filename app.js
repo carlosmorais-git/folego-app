@@ -3,9 +3,9 @@ import { html, render, Component } from './vendor/htm-preact.js';
 const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const KEY = 'folego:v1';
 // Versão do app. Suba a cada publicação: correção 1.0.1, recurso novo 1.1.0, mudança que quebra backups 2.0.0.
-const VERSION = '2.3.1';
+const VERSION = '2.4.0';
 const KINDS = { fixed: 'Conta fixa', sub: 'Assinatura', debt: 'Dívida', extra: 'Despesa do mês', income: 'Renda extra' };
-const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente' };
+const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente', income: 'Dinheiro a mais: bico, 13º, férias' };
 // Cor só quando informa: gastos em tons de tinta, laranja só para dívidas, verde para folga.
 const COR = { fixed: '#10233A', sub: '#5D7590', debt: '#DB6A2E', extra: '#A3B3C4', bonus: '#7FC4A4', base: '#E8EDF2' };
 const now = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
@@ -159,6 +159,15 @@ class App extends Component {
     this.wantFocus = true;
     this.setState({ error: '', form: { id: it ? it.id : null, kind, name: it ? it.name : '', value: it ? num(it.value) : '',
       sm: String(start % 12), sy: String(Math.floor(start / 12)), em: String(end % 12), ey: String(Math.floor(end / 12)), less: it && it.less ? it.less.slice() : [] } });
+  }
+  pickKind(k) {
+    const f = Object.assign({}, this.state.form, { kind: k }), start = Number(f.sy) * 12 + Number(f.sm);
+    // Formulário novo: renda extra começa com um mês só; dívida, com seis parcelas.
+    if (!f.id && Number.isFinite(start) && (k === 'income' || k === 'debt')) {
+      const end = k === 'income' ? start : start + 5;
+      f.em = String(end % 12); f.ey = String(Math.floor(end / 12));
+    }
+    this.setState({ error: '', form: f });
   }
   toggleLess(id) {
     const f = this.state.form, less = f.less.includes(id) ? f.less.filter((x) => x !== id) : f.less.concat(id);
@@ -355,15 +364,19 @@ class App extends Component {
       noFixed: !of('fixed').length, noSubs: !of('sub').length, noMonthDebts: !monthDebts.length, noExtras: !extras.length, noDebtsText: 'Nenhuma parcela em ' + month + '.',
       fixedTotal: brl(F) + ' por mês', subsTotal: brl(S) + ' por mês' + (off.length ? ', ' + brl(sum(off)) + ' a menos' : ''), debtsTotal: brl(r.d) + ' em ' + mName(r.m), extrasTotal: brl(r.x) + ' em ' + mName(r.m),
       addAny: () => this.openForm('fixed'), addFixed: () => this.openForm('fixed'), addSub: () => this.openForm('sub'), addDebt: () => this.openForm('debt'), addExtra: () => this.openForm('extra'),
-      open: !!form, form: f, isNew: !!form && !f.id && f.kind !== 'income', isEdit: !!form && !!f.id, isDebt: f.kind === 'debt', isExtra: f.kind === 'extra', isIncome: f.kind === 'income', isNewIncome: !!form && !f.id && f.kind === 'income',
+      open: !!form, form: f, isEdit: !!form && !!f.id, isDebt: f.kind === 'debt', isExtra: f.kind === 'extra', isIncome: f.kind === 'income', isNewIncome: !!form && !f.id && f.kind === 'income',
       names: ['Bico', '13º salário', 'Férias'].map((t) => ({ label: t, on: f.name === t, border: f.name === t ? '#1F5EDB' : '#B9C7D6', bg: f.name === t ? '#E4EDFB' : '#FFFFFF', pick: () => this.setState({ error: '', form: Object.assign({}, f, { name: t }) }) })),
       incomePreview: n > 0 && n < 1200 ? (n === 1 ? 'Entra só neste mês' : 'Entra por ' + n + ' meses' + (v ? ', ' + brl(n * v) + ' no total' : '')) + '.' : 'O último mês não pode vir antes do primeiro.', error, hasError: !!error,
-      formTitle: f.id ? 'Editar ' + KINDS[f.kind].toLowerCase() : f.kind === 'income' ? 'Adicionar renda extra' : 'Adicionar gasto',
-      kinds: Object.keys(KINDS).filter((k) => k !== 'income').map((k) => ({ label: KINDS[k], hint: HINT[k], on: f.kind === k, border: f.kind === k ? '#1F5EDB' : '#B9C7D6', bg: f.kind === k ? '#E4EDFB' : '#FFFFFF', pick: () => this.setState({ error: '', form: Object.assign({}, f, { kind: k }) }) })),
+      formTitle: (f.id ? 'Editar ' : 'Adicionar ') + (KINDS[f.kind] || '').toLowerCase(),
+      sideTitle: f.id ? 'Editar' : 'Adicionar', sideSub: f.id ? 'Mude o tipo, se precisar' : 'Gasto ou renda extra',
+      panelTitle: KINDS[f.kind] || '', panelSub: HINT[f.kind] || '',
+      kinds: Object.keys(KINDS).map((k) => { const on = f.kind === k;
+        return { label: KINDS[k], hint: HINT[k], on, sep: k === 'income', color: COR[k === 'income' ? 'bonus' : k], cls: on ? 'kind' : 'kind row',
+          style: on ? 'border: 1px solid #1F5EDB; background: #E4EDFB' : 'border: 1px solid transparent', pick: () => this.pickKind(k) }; }),
       valueLabel: f.kind === 'debt' ? 'Valor da parcela (R$)' : f.kind === 'extra' ? 'Valor (R$)' : 'Valor por mês (R$)',
       hasBillOpts: billOpts.length > 0, hasBillTabs: tabs.length > 1,
       billTabs: tabs.map((t) => { const k = billOn.filter((y) => y.kind === t[0]).length, on = t[0] === tab;
-        return { label: t[1] + (k ? ' (' + k + ')' : ''), on, border: on ? '#1F5EDB' : '#B9C7D6', bg: on ? '#E4EDFB' : '#FFFFFF',
+        return { label: t[1] + (k ? ' (' + k + ')' : ''), on, line: on ? '#1F5EDB' : 'transparent', fg: on ? '#10233A' : '#4B5F76', weight: on ? '700' : '600',
           pick: () => this.setState({ form: Object.assign({}, f, { billTab: t[0] }) }) }; }),
       billOpts: billOpts.filter((y) => y.kind === tab).map((y) => ({ name: y.name, valueText: brl(y.value), on: fless.includes(y.id), toggle: () => this.toggleLess(y.id) })),
       billPreview: !billLess ? '' : (billOn.length === 1 ? '1 item marcado, ' : billOn.length + ' itens marcados, ') + brl(billLess) + '. '
@@ -379,6 +392,17 @@ class App extends Component {
 
   render() { return view(this.renderVals()); }
 }
+
+const FIELD = 'box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px';
+// Mês e ano lado a lado, nos períodos do formulário. aria-label vira "<legenda>: mês" e "<legenda>: ano".
+const monthField = (legend, mv, ms, yv, ys, basis) => html`
+<fieldset style="flex: 1 1 ${basis || '240px'}; margin: 0; padding: 0; border: 0; min-width: 0">
+<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">${legend}</legend>
+<div style="display: flex; gap: 8px">
+<select class="field" aria-label=${legend + ': mês'} value=${mv} onChange=${ms} style=${FIELD + '; flex: 1 1 0; min-width: 0; padding: 0 8px'}>${MES.map((m, i) => html`<option value=${String(i)}>${m}</option>`)}</select>
+<input class="field" aria-label=${legend + ': ano'} type="number" min="2000" max="2100" value=${yv} onInput=${ys} style=${FIELD + '; flex: 0 0 88px; width: 88px'} />
+</div>
+</fieldset>`;
 
 // Linha de gasto nas listas do mês: editar ao clicar, assinatura liga e desliga, círculo marca como paga.
 const itemRow = (it) => html`
@@ -661,116 +685,102 @@ ${v.noExtras && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-
 <footer style="padding-top: 20px; border-top: 1px solid #DCE3EA; font-size: 13px; color: #4B5F76">Fôlego ${v.version}</footer>
 
 ${v.open && html`
-<div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; overscroll-behavior: contain; display: flex; background: rgba(16, 35, 58, 0.55)">
-<form role="dialog" aria-modal="true" aria-label=${v.formTitle} onSubmit=${v.save} onKeyDown=${v.formKey} style="box-sizing: border-box; width: 100%; max-width: 760px; margin: auto; padding: 24px; border-radius: 2px; background: #FFFFFF; display: flex; flex-direction: column; gap: 18px">
-<h2 style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">${v.formTitle}</h2>
-${v.isNew && html`
-<div role="group" aria-label="Tipo de gasto" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 8px">
-${v.kinds.map((k) => html`
-<button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 46px; padding: 10px 12px; border: 2px solid ${k.border}; border-radius: 2px; background: ${k.bg}; color: #10233A; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px">
-<span style="font-size: 15px; font-weight: 600">${k.label}</span>
-<span style="font-size: 13px; line-height: 1.35; color: #4B5F76">${k.hint}</span>
-</button>
-`)}
+<div class="sheet-wrap" style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; overscroll-behavior: contain; display: flex; background: rgba(16, 35, 58, 0.55)">
+<form class="sheet" role="dialog" aria-modal="true" aria-label=${v.formTitle} onSubmit=${v.save} onKeyDown=${v.formKey} style="box-sizing: border-box; border-radius: 2px; background: #FFFFFF; overflow: hidden">
+<div class="sheet-side" style="box-sizing: border-box; min-width: 0; border-right: 1px solid #DCE3EA">
+<div class="sheet-head" style="display: flex; flex-direction: column; gap: 4px; padding: 0 12px">
+<div style="font-weight: 800; font-stretch: 112%; font-size: 22px; line-height: 1.15; letter-spacing: -0.01em">${v.sideTitle}</div>
+<div style="font-size: 14px; line-height: 1.4; color: #4B5F76">${v.sideSub}</div>
 </div>
-`}
+<div class="sheet-kinds" role="group" aria-label="Tipo">
+${v.kinds.map((k) => html`${k.sep && html`<div class="sheet-sep" aria-hidden="true"></div>`}<button type="button" class=${k.cls} aria-pressed=${k.on} onClick=${k.pick} style=${k.style}>
+<span class="kind-sw" aria-hidden="true" style="background: ${k.color}"></span>
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 600; line-height: 1.3">${k.label}</span>
+<span class="sheet-hint" style="font-size: 13px; line-height: 1.35; color: #4B5F76">${k.hint}</span>
+</span>
+</button>`)}
+</div>
+</div>
+<div class="sheet-top" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-weight: 700; font-stretch: 112%; font-size: 26px; line-height: 1.15; letter-spacing: -0.01em">${v.panelTitle}</h2>
+<div style="font-size: 15px; line-height: 1.4; color: #4B5F76">${v.panelSub}</div>
+</div>
+<button type="button" class="q" aria-label="Fechar" onClick=${v.close} style="flex: 0 0 44px; width: 44px; height: 44px; margin: -6px -10px 0 0; padding: 0; border: 0; border-radius: 2px; color: #10233A; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4 14 14M14 4 4 14"></path></svg></button>
+</div>
+<div class="sheet-body" style="min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 22px">
 ${v.isNewIncome && html`
-<div role="group" aria-label="Sugestões de nome" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div role="group" aria-label="Sugestões de nome" style="display: flex; flex-wrap: wrap; gap: 8px">
 ${v.names.map((k) => html`
-<button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 46px; padding: 0 4px; border: 2px solid ${k.border}; border-radius: 2px; background: ${k.bg}; color: #10233A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">${k.label}</button>
+<button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 44px; padding: 0 16px; border: 1px solid ${k.border}; border-radius: 2px; background: ${k.bg}; color: #10233A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">${k.label}</button>
 `)}
 </div>
 `}
 <div style="display: flex; flex-wrap: wrap; gap: 18px 16px">
-<div style="flex: 2 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="flex: 2 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <label for="f-nome" style="font-size: 14px; font-weight: 600">Nome</label>
-<input class="field" id="f-nome" ref=${v.nameRef} type="text" autocomplete="off" value=${v.form.name} onInput=${v.setName} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px" />
+<input class="field" id="f-nome" ref=${v.nameRef} type="text" autocomplete="off" value=${v.form.name} onInput=${v.setName} style=${FIELD} />
 </div>
-<div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <label for="f-valor" style="font-size: 14px; font-weight: 600">${v.valueLabel}</label>
-<input class="field" id="f-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value=${v.form.value} onInput=${v.setValue} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px" />
+<input class="field" id="f-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value=${v.form.value} onInput=${v.setValue} style=${FIELD} />
 </div>
-${v.isExtra && html`
-<fieldset style="flex: 1 1 220px; margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Mês da despesa</legend>
-<div style="display: flex; gap: 8px">
-<select class="field" aria-label="Mês da despesa: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input class="field" aria-label="Mês da despesa: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
-</div>
-</fieldset>
-`}
+${v.isExtra && monthField('Mês da despesa', v.form.sm, v.setSm, v.form.sy, v.setSy, '220px')}
 </div>
 ${v.isDebt && html`
-<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
-<fieldset style="flex: 1 1 240px; margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Primeira parcela</legend>
-<div style="display: flex; gap: 8px">
-<select class="field" aria-label="Primeira parcela: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input class="field" aria-label="Primeira parcela: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
-</div>
-</fieldset>
-<fieldset style="flex: 1 1 240px; margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Última parcela</legend>
-<div style="display: flex; gap: 8px">
-<select class="field" aria-label="Última parcela: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input class="field" aria-label="Última parcela: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
-</div>
-</fieldset>
+${monthField('Primeira parcela', v.form.sm, v.setSm, v.form.sy, v.setSy)}
+${monthField('Última parcela', v.form.em, v.setEm, v.form.ey, v.setEy)}
 </div>
 <div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #6B2A08">${v.debtPreview}</div>
 </div>
 `}
 ${v.isIncome && html`
-<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; gap: 16px">
-<fieldset style="flex: 1 1 240px; margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Primeiro mês</legend>
-<div style="display: flex; gap: 8px">
-<select class="field" aria-label="Primeiro mês: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input class="field" aria-label="Primeiro mês: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
-</div>
-</fieldset>
-<fieldset style="flex: 1 1 240px; margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Último mês</legend>
-<div style="display: flex; gap: 8px">
-<select class="field" aria-label="Último mês: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input class="field" aria-label="Último mês: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
-</div>
-</fieldset>
+${monthField('Primeiro mês', v.form.sm, v.setSm, v.form.sy, v.setSy)}
+${monthField('Último mês', v.form.em, v.setEm, v.form.ey, v.setEy)}
 </div>
 <div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #0E4A3D">${v.incomePreview}</div>
 </div>
 `}
 ${v.isExtra && v.hasBillOpts && html`
 <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 4px; font-size: 14px; font-weight: 600">Se for fatura de cartão, o que ela já inclui?</legend>
-<p style="margin: 0 0 8px; font-size: 13px; line-height: 1.4; color: #4B5F76">Opcional. Marque o que já está cadastrado, para não contar duas vezes.</p>
+<legend style="padding: 0; margin-bottom: 10px; font-size: 16px; font-weight: 700">Fatura de cartão</legend>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 2px; background: #EEF2F6; font-size: 14px; line-height: 1.45">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4B5F76" stroke-width="1.8" stroke-linecap="round" style="flex: 0 0 18px; margin-top: 1px"><circle cx="9" cy="9" r="7.5"></circle><path d="M9 8.2v4.3M9 5.6v.1"></path></svg>
+<span>Opcional. Se esta despesa for a fatura, marque o que ela já inclui, para não contar duas vezes.</span>
+</div>
 ${v.hasBillTabs && html`
-<div role="group" aria-label="Tipo de gasto na fatura" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px">
-${v.billTabs.map((t) => html`
-<button type="button" aria-pressed=${t.on} onClick=${t.pick} style="min-height: 44px; padding: 0 12px; border: 2px solid ${t.border}; border-radius: 2px; background: ${t.bg}; color: #10233A; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">${t.label}</button>
-`)}
+<div role="group" aria-label="Tipo de gasto na fatura" style="display: flex; overflow-x: auto; border-bottom: 1px solid #DCE3EA">
+${v.billTabs.map((t) => html`<button type="button" class="q" aria-pressed=${t.on} onClick=${t.pick} style="flex: 0 0 auto; min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid ${t.line}; border-radius: 2px 2px 0 0; color: ${t.fg}; font: inherit; font-size: 15px; font-weight: ${t.weight}; white-space: nowrap; cursor: pointer">${t.label}</button>`)}
 </div>
 `}
-<div style="display: flex; flex-direction: column; max-height: 232px; overflow-y: auto; border-top: 1px solid #E1E8F0">
+<div style="display: flex; flex-direction: column">
 ${v.billOpts.map((o) => html`
-<label style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px; border-bottom: 1px solid #E1E8F0; cursor: pointer">
+<label style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px; border-bottom: 1px solid #E1E8F0; cursor: pointer">
 <input type="checkbox" checked=${o.on} onChange=${o.toggle} style="flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #1F5EDB" />
 <span style="flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px">${o.name}</span>
 <span style="font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap">${o.valueText}</span>
 </label>
 `)}
 </div>
-<div aria-live="polite" style="margin-top: 8px; font-size: 15px; font-weight: 600; color: #10233A">${v.billPreview}</div>
+<div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #10233A">${v.billPreview}</div>
+</div>
 </fieldset>
 `}
 ${v.hasPaidHist && html`<div style="font-size: 14px; line-height: 1.45; color: #1D5A40">${v.paidHist}</div>`}
-${v.hasError && html`<div role="alert" style="font-size: 15px; font-weight: 600; color: #A33B0B">${v.error}</div>`}
-<div style="display: flex; flex-wrap: wrap; gap: 10px">
-<button type="submit" style="flex: 1 1 140px; max-width: 260px; min-height: 48px; border: 0; border-radius: 2px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Salvar</button>
-<button type="button" onClick=${v.close} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px">Cancelar</button>
-${v.isEdit && html`<button type="button" onClick=${v.remove} style="margin-left: auto; min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px; color: #A33B0B">Excluir</button>`}
+</div>
+<div class="sheet-foot" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid #DCE3EA">
+${v.isEdit && html`<button type="button" class="q" onClick=${v.remove} style="min-height: 48px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #A33B0B; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">Excluir</button>`}
+${v.hasError && html`<div role="alert" style="flex: 1 1 200px; font-size: 15px; font-weight: 600; color: #A33B0B">${v.error}</div>`}
+<div style="margin-left: auto; display: flex; gap: 10px">
+<button type="button" onClick=${v.close} style="min-height: 48px; padding: 0 16px; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Cancelar</button>
+<button type="submit" style="min-height: 48px; padding: 0 28px; border: 0; border-radius: 2px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Salvar</button>
+</div>
 </div>
 </form>
 </div>

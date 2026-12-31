@@ -34,7 +34,7 @@ Abra http://localhost:8000. Abrir o `index.html` com dois cliques não funciona,
 | Arquivo | Papel |
 |---|---|
 | `app.js` | Tudo do app: funções auxiliares, classe `App` (estado e cálculos) e `view` (tela) |
-| `style.css` | Fonte Archivo, foco, hover (`.row` nas linhas clicáveis, `.q` nos botões de texto), grade da linha do tempo, troca do gráfico (`.desk`) pela lista de meses (`.mob`) abaixo de 1200px e ajustes para telas até 640px |
+| `style.css` | Fonte Archivo, foco, hover (`.row` nas linhas clicáveis, `.q` nos botões de texto), grade da linha do tempo, troca do gráfico (`.desk`) pela lista de meses (`.mob`) abaixo de 1200px, grade do formulário (`.sheet`) e ajustes para telas até 640px |
 | `sw.js` | Offline: busca na rede primeiro e usa o cache se falhar |
 | `vendor/htm-preact.js` | Preact + htm em um arquivo. Não editar |
 | `manifest.webmanifest`, `icons/`, `fonts/` | Instalação e recursos locais |
@@ -53,6 +53,7 @@ Abra http://localhost:8000. Abrir o `index.html` com dois cliques não funciona,
 - **Campos:** borda cinza parada, azul de 2px no foco, sem contorno por fora. Vem das classes `.field` (input e select) e `.money` (caixa da renda) no `style.css`; não coloque `border` inline neles.
 - **Uma fonte:** Archivo, com eixo de largura. Mais larga no título e na marca (`font-stretch` 112% a 125%), mais estreita nos meses e valores do gráfico (87,5%). Números com `tabular-nums`.
 - **Um botão principal**, "Adicionar gasto". Os outros "Adicionar" são links no fim de cada lista.
+- **Formulário:** tipos à esquerda, cada um com o quadradinho de cor da legenda e o exemplo de `HINT`; renda extra separada por uma linha. À direita, título do tipo, X para fechar e os campos; rodapé fixo com Excluir à esquerda e Cancelar e Salvar à direita. Até 719px ocupa a tela toda e os tipos viram uma faixa que rola para o lado.
 - A abertura é a resposta escrita logo acima da régua dos 12 meses, que marca os trechos de Segurar, Atenção e Livre.
 
 ## Dados
@@ -82,6 +83,7 @@ Chave no `localStorage`: `folego:v1`.
 - **Mês é um número inteiro:** `ano * 12 + mês`, com janeiro = 0. Dezembro de 2026 = `2026 * 12 + 11`. `start` e `end` são inclusivos.
 - `paid: { mês: 'AAAA-MM-DD' }` guarda os meses pagos e o dia em que o pagamento foi marcado (data do aparelho no clique, não se digita). Dívida só guarda meses entre `start` e `end`; despesa do mês, só o mês dela (`payRange()`). Mudar o período ou o mês descarta as marcas que ficaram de fora.
 - `ex: true` marca item de exemplo. "Limpar e usar os meus" remove só esses. Editar um item tira a marca.
+- Editar pode trocar o tipo do item: `save()` recria o item com os campos do tipo novo e descarta os que não servem.
 
 ## Regras de cálculo
 
