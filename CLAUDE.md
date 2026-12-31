@@ -73,20 +73,21 @@ Chave no `localStorage`: `folego:v1`.
 
 | `kind` | O que é | Campos extras |
 |---|---|---|
-| `fixed` | Conta fixa, todo mês | nenhum |
-| `sub` | Assinatura, todo mês. `on: false` tira do cálculo | nenhum |
-| `debt` | Dívida parcelada. `value` é a parcela | `start`, `end`; opcional `paid`: `{ mês: 'AAAA-MM-DD' }`, parcelas pagas e o dia em que foram marcadas |
-| `extra` | Despesa de um mês só | `month`; opcional `less`: ids de contas fixas, assinaturas, dívidas e outras despesas do mesmo mês que ela já inclui (fatura de cartão) |
+| `fixed` | Conta fixa, todo mês | opcional `paid` |
+| `sub` | Assinatura, todo mês. `on: false` tira do cálculo | opcional `paid` |
+| `debt` | Dívida parcelada. `value` é a parcela | `start`, `end`; opcional `paid` |
+| `extra` | Despesa de um mês só | `month`; opcional `less`: ids de contas fixas, assinaturas, dívidas e outras despesas do mesmo mês que ela já inclui (fatura de cartão); opcional `paid` |
 | `income` | Renda extra: bico, 13º, férias | `start`, `end` |
 
 - **Mês é um número inteiro:** `ano * 12 + mês`, com janeiro = 0. Dezembro de 2026 = `2026 * 12 + 11`. `start` e `end` são inclusivos.
-- `paid` só guarda meses entre `start` e `end`. Mudar o período da dívida descarta as marcas que ficaram de fora. A data é a do aparelho no clique, não se digita.
+- `paid: { mês: 'AAAA-MM-DD' }` guarda os meses pagos e o dia em que o pagamento foi marcado (data do aparelho no clique, não se digita). Dívida só guarda meses entre `start` e `end`; despesa do mês, só o mês dela (`payRange()`). Mudar o período ou o mês descarta as marcas que ficaram de fora.
 - `ex: true` marca item de exemplo. "Limpar e usar os meus" remove só esses. Editar um item tira a marca.
 
 ## Regras de cálculo
 
 - Total do mês = contas fixas + assinaturas ligadas + parcelas ativas + despesas daquele mês.
-- Parcela paga continua no total do mês: marcar como paga não muda a sobra. Só sai do "Faltam R$ X em parcelas" e da contagem "× N" da dívida.
+- Conta paga continua no total do mês: marcar como paga não muda a sobra. Parcela paga sai do "Faltam R$ X em parcelas" e da contagem "× N" da dívida.
+- **Contas do mês** ("Contas de <mês>"): contas fixas, assinaturas ligadas, parcelas ativas e despesas do mês. Item que está numa fatura daquele mês não tem pagamento próprio: mostra "Entra em <fatura>" e conta como pago quando a fatura é paga (`paidIn()`). "Falta pagar" soma as faturas pelo valor cheio. "Marcar todas como pagas" marca só o que falta, com a data do dia.
 - Despesa com `less` conta só o valor menos os itens marcados (`net()`), nunca abaixo de zero. Assinatura marcada desconta mesmo desligada; dívida só se estiver ativa no mês da despesa; outra despesa só se for do mesmo mês (`billable()`). Id de item excluído é ignorado: a despesa volta a contar o valor cheio. No formulário, uma fatura (despesa com `less`) não aparece na lista de outra, e as opções ficam em abas por tipo (`BILL_TABS`).
 - **Sobra** = renda base + rendas extras do mês − total.
 - **Comprometido** = total ÷ **renda base**. A renda extra não entra, de propósito: 13º ou bico não deve liberar mais gasto. Por isso um mês pode ser "Segurar" e ainda ter sobra.
@@ -131,5 +132,5 @@ Confira no navegador, em largura de computador e de celular (390px):
 
 Nada aqui está decidido. Só faça se for pedido.
 
-- Marcar conta fixa e assinatura como paga, e mostrar o vencimento
+- Mostrar o vencimento das contas
 - API em Django com login, para sincronizar os aparelhos sem arquivo

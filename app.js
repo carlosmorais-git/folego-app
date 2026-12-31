@@ -3,7 +3,7 @@ import { html, render, Component } from './vendor/htm-preact.js';
 const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const KEY = 'folego:v1';
 // Versão do app. Suba a cada publicação: correção 1.0.1, recurso novo 1.1.0, mudança que quebra backups 2.0.0.
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const KINDS = { fixed: 'Conta fixa', sub: 'Assinatura', debt: 'Dívida', extra: 'Despesa do mês', income: 'Renda extra' };
 const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente' };
 // Cor só quando informa: gastos em tons de tinta, laranja só para dívidas, verde para folga.
@@ -43,7 +43,8 @@ const when = (t) => {
   return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' às ' + z(d.getHours()) + ':' + z(d.getMinutes());
 };
 const isMonth = (m) => Number.isInteger(m) && m >= 24000 && m < 25212;
-// Parcela paga: dívida guarda paid = { mês: 'AAAA-MM-DD' }, com o dia em que o pagamento foi marcado.
+// Conta paga: o item guarda paid = { mês: 'AAAA-MM-DD' }, com o dia em que o pagamento foi marcado.
+// Vale para conta fixa, assinatura, dívida (dentro do período) e despesa do mês (só no mês dela).
 const today = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
 const dmy = (s) => s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4);
 const keepPaid = (paid, start, end) => {
@@ -54,6 +55,7 @@ const keepPaid = (paid, start, end) => {
   });
   return Object.keys(out).length ? out : null;
 };
+const payRange = (x) => (x.kind === 'debt' ? [x.start, x.end] : x.kind === 'extra' ? [x.month, x.month] : x.kind === 'income' ? null : [24000, 25211]);
 // Despesa do mês pode ser uma fatura que já inclui gastos cadastrados: eles não contam duas vezes.
 // Valem contas fixas, assinaturas, parcelas ativas no mês e outras despesas do mesmo mês.
 const billable = (y, m) => y.kind === 'fixed' || y.kind === 'sub' || y.kind === 'debt' && y.start <= m && y.end >= m || y.kind === 'extra' && y.month === m;
@@ -79,13 +81,13 @@ const readBackup = (text) => {
     const it = { id, kind: x.kind, name: x.name.trim().slice(0, 80), value: x.value, on: x.on !== false };
     if (x.ex === true) it.ex = true;
     if (span) { it.start = x.start; it.end = x.end; }
-    const paid = x.kind === 'debt' ? keepPaid(x.paid, x.start, x.end) : null;
-    if (paid) it.paid = paid;
     if (x.kind === 'extra') {
       it.month = x.month;
       const less = Array.isArray(x.less) ? x.less.filter((s) => typeof s === 'string').slice(0, 200) : [];
       if (less.length) it.less = less;
     }
+    const pr = payRange(it), paid = pr ? keepPaid(x.paid, pr[0], pr[1]) : null;
+    if (paid) it.paid = paid;
     items.push(it);
   });
   const income = typeof d.income === 'number' && isFinite(d.income) && d.income > 0 ? d.income : 0;
@@ -190,9 +192,13 @@ class App extends Component {
     if (span) { it.start = start; it.end = end; }
     if (f.kind === 'extra') it.month = start;
     if (less.length) it.less = less.map((y) => y.id);
-    const paid = f.kind === 'debt' && old ? keepPaid(old.paid, start, end) : null;
+    const pr = payRange(it), paid = old && pr ? keepPaid(old.paid, pr[0], pr[1]) : null;
     if (paid) it.paid = paid;
     this.put({ items: old ? items.map((x) => (x.id === f.id ? it : x)) : items.concat(it) }, { form: null, error: '' });
+  }
+  payAll(ids, m) {
+    const at = today();
+    this.put({ items: this.state.data.items.map((x) => (ids.includes(x.id) && !(x.paid && x.paid[m]) ? Object.assign({}, x, { paid: Object.assign({}, x.paid, { [m]: at }) }) : x)) });
   }
   togglePaid(id, m) {
     this.put({ items: this.state.data.items.map((x) => {
@@ -251,17 +257,30 @@ class App extends Component {
     }
 
     const r = rows[sel], w = (v) => (v / Math.max(r.inc, r.total, 1) * 100) + '%';
+    const extras = of('extra').filter((x) => x.month === r.m), off = of('sub').filter((x) => !x.on);
+    const debts = of('debt').slice().sort((a, b) => a.end - b.end), monthDebts = debts.filter((x) => x.start <= r.m && x.end >= r.m);
+    // Pago no mês m: marcado no próprio item ou numa fatura paga daquele mês que o inclui.
+    const billOf = (x, m) => of('extra').find((e) => e.month === m && inBill(e, items).some((y) => y.id === x.id));
+    const paidIn = (x, m) => { const b = billOf(x, m); return !!(x.paid && x.paid[m]) || !!(b && b.paid && b.paid[m]); };
+    const nLeft = (x) => { let k = 0; for (let m = Math.max(x.start, base); m <= x.end; m++) if (!paidIn(x, m)) k++; return k; };
+    // Contas do mês selecionado: o que se paga à parte. Quem está numa fatura acompanha a fatura.
+    const payable = of('fixed').concat(of('sub').filter((x) => x.on), monthDebts, extras).filter((x) => !billOf(x, r.m));
+    const unpaid = payable.filter((x) => !paidIn(x, r.m)), month = MES[r.m % 12];
+    const pay = (x) => {
+      const b = billOf(x, r.m), at = x.paid && x.paid[r.m], bAt = b && b.paid && b.paid[r.m];
+      if (x.kind === 'sub' && !x.on) return { canPay: false, payNote: '' };
+      if (b) return { canPay: false, paidByBill: !!bAt, payNote: (bAt ? 'Paga com ' : 'Entra em ') + b.name, payColor: bAt ? '#1D5A40' : '#4B5F76' };
+      return { canPay: true, paid: !!at, payNote: at ? 'Paga em ' + dmy(at).slice(0, 5) : '', payColor: '#1D5A40',
+        payLabel: at ? 'Desfazer pagamento de ' + x.name + ', paga em ' + dmy(at) : 'Marcar como paga: ' + x.name, togglePay: () => this.togglePaid(x.id, r.m) };
+    };
     const list = (arr) => arr.map((x) => {
       const bill = x.kind === 'extra' ? inBill(x, items) : [], val = bill.length ? net(x, items) : x.value;
-      return { name: x.name, on: x.on, valueText: brl(val), opacity: x.on ? '1' : '0.62',
-        hasNote: bill.length > 0, note: 'Fatura de ' + brl(x.value) + ', menos ' + brl(x.value - val) + ' já cadastrados',
+      const k = x.kind === 'debt' ? r.m - x.start + 1 : 0, n = x.kind === 'debt' ? x.end - x.start + 1 : 0;
+      return Object.assign({ name: x.name, on: x.on, valueText: brl(val), opacity: x.on ? '1' : '0.62', canToggle: x.kind === 'sub',
+        hasNote: bill.length > 0 || k > 0, note: k ? 'Parcela ' + k + ' de ' + n : 'Fatura de ' + brl(x.value) + ', menos ' + brl(x.value - val) + ' já cadastrados',
         editLabel: 'Editar ' + x.name + ', ' + brl(val), toggleLabel: 'Contar ' + x.name + ' no cálculo', edit: () => this.openForm(x.kind, x),
-        toggle: () => this.put({ items: items.map((y) => (y.id === x.id ? Object.assign({}, y, { on: !y.on }) : y)) }) };
+        toggle: () => this.put({ items: items.map((y) => (y.id === x.id ? Object.assign({}, y, { on: !y.on }) : y)) }) }, pay(x));
     });
-    const extras = of('extra').filter((x) => x.month === r.m), off = of('sub').filter((x) => !x.on);
-    const debts = of('debt').slice().sort((a, b) => a.end - b.end);
-    const nLeft = (x) => { let k = 0; for (let m = Math.max(x.start, base); m <= x.end; m++) if (!(x.paid && x.paid[m])) k++; return k; };
-    const due = debts.filter((x) => x.start <= r.m && x.end >= r.m), duePaid = due.filter((x) => x.paid && x.paid[r.m]).length;
     const owed = debts.reduce((t, x) => t + nLeft(x) * x.value, 0), lastEnd = Math.max(...debts.map((x) => x.end));
     const top = (frac) => 10 + 200 * (1 - frac);
     const iT = top(income / max), lT = top(income * limit / 100 / max);
@@ -290,8 +309,8 @@ class App extends Component {
     const billOn = billOpts.filter((y) => fless.includes(y.id)), billLess = billOn.reduce((t, y) => t + y.value, 0);
     const tabs = BILL_TABS.filter((t) => billOpts.some((y) => y.kind === t[0]));
     const tab = (tabs.find((t) => t[0] === f.billTab) || tabs.find((t) => billOn.some((y) => y.kind === t[0])) || tabs[0] || [''])[0];
-    const editing = f.id ? items.find((x) => x.id === f.id) : null, hist = editing && editing.kind === 'debt' && editing.paid ? editing.paid : {};
-    const histText = Object.keys(hist).sort((a, b) => a - b).map((k) => mShort(Number(k)) + ' em ' + dmy(hist[k]));
+    const editing = f.id ? items.find((x) => x.id === f.id) : null, hist = editing && editing.paid ? editing.paid : {};
+    const histKeys = Object.keys(hist).sort((a, b) => a - b), histText = histKeys.slice(-6).map((k) => mShort(Number(k)) + ' em ' + dmy(hist[k]));
 
     const inc = pending && pending.data, mine = data.updatedAt || 0, count = (k) => k + (k === 1 ? ' lançamento' : ' lançamentos');
     return {
@@ -322,18 +341,19 @@ class App extends Component {
         aria: cap(mName(q.m)) + ': ' + PILL[q.st][0] + ', sobra ' + brl(q.left), pick: () => this.setState({ sel: i }) })),
       bands: bands.map((b) => ({ col: (b.a + 1) + ' / ' + (b.z + 2), label: PILL[b.st][0], rule: PILL[b.st][1], fg: PILL[b.st][2] })),
       debtSummary: !debts.length ? 'Nenhuma dívida cadastrada. Informe a parcela e quando ela termina.' : owed ? 'Faltam ' + brl(owed) + ' em parcelas. A última termina em ' + mName(lastEnd) + '.' : 'Todas as dívidas estão quitadas.',
-      hasDue: due.length > 0, dueTitle: 'Parcelas de ' + MES[r.m % 12], dueCount: duePaid + ' de ' + due.length + (due.length === 1 ? ' paga' : ' pagas'),
-      due: due.map((x) => { const at = x.paid && x.paid[r.m]; return { name: x.name, valueText: brl(x.value), paid: !!at, paidText: at ? 'Paga em ' + dmy(at) : '',
-        action: at ? 'Desfazer' : 'Marcar como paga', actionLabel: at ? 'Desfazer pagamento de ' + x.name : 'Marcar como paga: ' + x.name, toggle: () => this.togglePaid(x.id, r.m) }; }),
+      payTitle: 'Contas de ' + month,
+      payStatus: !payable.length ? 'Nada para pagar em ' + month + '.' : !unpaid.length ? 'Tudo pago em ' + month + '.'
+        : (payable.length - unpaid.length) + ' de ' + payable.length + ' pagas. Falta pagar ' + brl(sum(unpaid)) + '.' + (unpaid.length === payable.length ? ' Use o círculo ao lado de cada valor.' : ''),
+      hasPayAll: unpaid.length > 1, payAll: () => this.payAll(unpaid.map((x) => x.id), r.m),
       selName: cap(mName(r.m)), selLabel: r.left < 0 ? 'Falta' : 'Sobra', selLeft: brl(Math.abs(r.left)),
       sel: { wf: w(F), ws: w(S), wd: w(r.d), wx: w(r.x), wb: w(income), wi: w(r.inc) },
       selText: income <= 0 ? 'Preencha a renda base para ver quanto está comprometido.' : p(r.pct) + ' da renda base comprometida. ' + (r.left < 0 ? 'As contas passam do que entra.' : r.st === 'hold' && r.bonus ? (r.total > income ? 'A renda extra cobre a diferença neste mês.' : 'Passou do limite de ' + limit + '%, mas a renda extra dá folga neste mês.') : r.st === 'hold' ? 'Passou do seu limite de ' + limit + '%.' : 'Ainda cabem ' + brl(income * limit / 100 - r.total) + ' até o seu limite.'),
       breakdown: [['Renda' + (r.bonus ? ' base' : ''), income, 'transparent']].concat(r.bonus ? [['Renda extra', r.bonus, COR.bonus]] : [], [['Contas fixas', F, COR.fixed], ['Assinaturas', S, COR.sub], ['Dívidas', r.d, COR.debt], ['Despesas do mês', r.x, COR.extra], ['Total de gastos', r.total, 'transparent']])
         .map((b) => ({ label: b[0], value: brl(b[1]), color: b[2], weight: b[0] === 'Total de gastos' ? '700' : '400' })),
       prev: () => this.setState({ sel: Math.max(0, sel - 1) }), next: () => this.setState({ sel: Math.min(11, sel + 1) }), noPrev: sel === 0, noNext: sel === 11,
-      fixed: list(of('fixed')), subs: list(of('sub')), extras: list(extras),
-      noFixed: !of('fixed').length, noSubs: !of('sub').length, noExtras: !extras.length,
-      fixedTotal: brl(F) + ' por mês', subsTotal: brl(S) + ' por mês' + (off.length ? ', ' + brl(sum(off)) + ' a menos' : ''), extrasTotal: brl(r.x) + ' em ' + mName(r.m),
+      fixed: list(of('fixed')), subs: list(of('sub')), monthDebts: list(monthDebts), extras: list(extras),
+      noFixed: !of('fixed').length, noSubs: !of('sub').length, noMonthDebts: !monthDebts.length, noExtras: !extras.length, noDebtsText: 'Nenhuma parcela em ' + month + '.',
+      fixedTotal: brl(F) + ' por mês', subsTotal: brl(S) + ' por mês' + (off.length ? ', ' + brl(sum(off)) + ' a menos' : ''), debtsTotal: brl(r.d) + ' em ' + mName(r.m), extrasTotal: brl(r.x) + ' em ' + mName(r.m),
       addAny: () => this.openForm('fixed'), addFixed: () => this.openForm('fixed'), addSub: () => this.openForm('sub'), addDebt: () => this.openForm('debt'), addExtra: () => this.openForm('extra'),
       open: !!form, form: f, isNew: !!form && !f.id && f.kind !== 'income', isEdit: !!form && !!f.id, isDebt: f.kind === 'debt', isExtra: f.kind === 'extra', isIncome: f.kind === 'income', isNewIncome: !!form && !f.id && f.kind === 'income',
       names: ['Bico', '13º salário', 'Férias'].map((t) => ({ label: t, on: f.name === t, border: f.name === t ? '#1F5EDB' : '#B9C7D6', bg: f.name === t ? '#E4EDFB' : '#FFFFFF', pick: () => this.setState({ error: '', form: Object.assign({}, f, { name: t }) }) })),
@@ -348,7 +368,8 @@ class App extends Component {
       billOpts: billOpts.filter((y) => y.kind === tab).map((y) => ({ name: y.name, valueText: brl(y.value), on: fless.includes(y.id), toggle: () => this.toggleLess(y.id) })),
       billPreview: !billLess ? '' : (billOn.length === 1 ? '1 item marcado, ' : billOn.length + ' itens marcados, ') + brl(billLess) + '. '
         + (billLess > v ? 'Passa do valor da despesa.' : 'Entra ' + brl(v - billLess) + ' como despesa do mês.'),
-      hasPaidHist: histText.length > 0, paidHist: 'Pagas: ' + histText.join(', ') + '.',
+      hasPaidHist: histText.length > 0, paidHist: editing && editing.kind === 'extra' ? 'Paga em ' + dmy(hist[histKeys[0]] || '') + '.'
+        : 'Pagas: ' + histText.join(', ') + (histKeys.length > 6 ? ' e mais ' + (histKeys.length - 6) + ' antes.' : '.'),
       debtPreview: n > 0 && n < 1200 ? n + (n === 1 ? ' parcela' : ' parcelas') + (v ? ', ' + brl(n * v) + ' no total' : '') : 'A última parcela não pode vir antes da primeira.',
       nameRef: this.nameRef, setName: this.field('name'), setValue: this.field('value'), setSm: this.setStart('sm'), setSy: this.setStart('sy'), setEm: this.field('em'), setEy: this.field('ey'),
       save: (e) => this.save(e), close: () => this.setState({ form: null, error: '' }), formKey: (e) => { if (e.key === 'Escape') this.setState({ form: null, error: '' }); },
@@ -358,6 +379,27 @@ class App extends Component {
 
   render() { return view(this.renderVals()); }
 }
+
+// Linha de gasto nas listas do mês: editar ao clicar, assinatura liga e desliga, círculo marca como paga.
+const itemRow = (it) => html`
+<div style="display: flex; align-items: center; border-top: 1px solid #E1E8F0; opacity: ${it.opacity}">
+${it.canToggle && html`<label style="flex: 0 0 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer"><input type="checkbox" aria-label=${it.toggleLabel} checked=${it.on} onChange=${it.toggle} style="width: 20px; height: 20px; margin: 0; accent-color: #1F5EDB" /></label>`}
+<button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px; border: 0; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${it.name}</span>
+${it.hasNote && html`<span style="font-size: 13px; line-height: 1.35; color: #4B5F76">${it.note}</span>`}
+${it.payNote && html`<span style="font-size: 13px; line-height: 1.35; font-weight: 600; color: ${it.payColor}">${it.payNote}</span>`}
+</span>
+<span style="font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">${it.valueText}</span>
+</button>
+<span style="flex: 0 0 44px; height: 44px; display: flex; align-items: center; justify-content: center">
+${it.canPay ? html`<button type="button" class="q" aria-pressed=${it.paid} aria-label=${it.payLabel} onClick=${it.togglePay} style="width: 44px; height: 44px; padding: 0; border: 0; border-radius: 2px; display: flex; align-items: center; justify-content: center; cursor: pointer">
+${it.paid ? html`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#2E7D5B"></circle><path d="M6.5 11.5 9.5 14.5 15.5 8" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>`
+  : html`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#8496AB" stroke-width="2"></circle></svg>`}
+</button>` : it.paidByBill ? html`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#2E7D5B" stroke-width="2"></circle><path d="M6.5 11.5 9.5 14.5 15.5 8" fill="none" stroke="#2E7D5B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>` : ''}
+</span>
+</div>
+`;
 
 const view = (v) => html`
 <div class="wrap" style="box-sizing: border-box; max-width: 1304px; margin: 0 auto; padding: 20px 32px 64px; display: flex; flex-direction: column; gap: 32px; font-family: Archivo, 'Segoe UI', sans-serif; color: #10233A">
@@ -565,90 +607,56 @@ ${v.breakdown.map((b) => html`
 </div>
 `)}
 </div>
-${v.hasDue && html`
-<div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px">
-<h3 style="margin: 0; font-weight: 700; font-size: 18px; line-height: 1.2">${v.dueTitle}</h3>
-<div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.dueCount}</div>
-</div>
-<div style="display: flex; flex-direction: column">
-${v.due.map((d) => html`
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 56px; padding: 6px 0; border-top: 1px solid #E1E8F0">
-<span style="flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
-<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px">${d.name}</span>
-<span style="font-size: 14px; color: #4B5F76; font-variant-numeric: tabular-nums">${d.valueText}</span>
-</span>
-<span style="margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 12px">
-${d.paid && html`<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: #1D5A40"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5"></path></svg>${d.paidText}</span>`}
-<button type="button" class="q" onClick=${d.toggle} aria-label=${d.actionLabel} style="min-height: 44px; padding: 0 8px; margin-right: -8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">${d.action}</button>
-</span>
-</div>
-`)}
-</div>
-</div>
-`}
 </section>
 
-<div style="padding-top: 32px; border-top: 1px solid #DCE3EA; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 32px 48px; align-items: start">
+<section aria-labelledby="contas-mes" style="padding-top: 32px; border-top: 1px solid #DCE3EA; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<h2 id="contas-mes" style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">${v.payTitle}</h2>
+<div aria-live="polite" style="font-size: 15px; line-height: 1.45; color: #4B5F76; font-variant-numeric: tabular-nums">${v.payStatus}</div>
+</div>
+${v.hasPayAll && html`<button type="button" class="q" onClick=${v.payAll} style="min-height: 48px; padding: 0 16px; border: 1px solid #B9C7D6; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Marcar todas como pagas</button>`}
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 32px 48px; align-items: start">
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Contas fixas</h2>
+<h3 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Contas fixas</h3>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.fixedTotal}</div>
 </div>
 ${v.noFixed && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Aluguel, energia, internet: o que chega todo mês.</p>`}
-<div style="display: flex; flex-direction: column">
-${v.fixed.map((it) => html`
-<div style="display: flex; align-items: center; border-top: 1px solid #E1E8F0; opacity: ${it.opacity}">
-<button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 6px; border: 0; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
-<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${it.name}</span>
-<span style="font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">${it.valueText}</span>
-</button>
-</div>
-`)}
-</div>
+<div style="display: flex; flex-direction: column">${v.fixed.map(itemRow)}</div>
 <button type="button" class="q" onClick=${v.addFixed} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar conta fixa</button>
 </section>
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Assinaturas</h2>
+<h3 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Assinaturas</h3>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.subsTotal}</div>
 </div>
 <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4B5F76">Desmarque uma para ver quanto sobraria sem ela.</p>
 ${v.noSubs && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Streaming, música, academia: o que renova sozinho.</p>`}
-<div style="display: flex; flex-direction: column">
-${v.subs.map((it) => html`
-<div style="display: flex; align-items: center; border-top: 1px solid #E1E8F0; opacity: ${it.opacity}">
-<label style="flex: 0 0 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer"><input type="checkbox" aria-label=${it.toggleLabel} checked=${it.on} onChange=${it.toggle} style="width: 20px; height: 20px; margin: 0; accent-color: #1F5EDB" /></label><button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 6px; border: 0; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
-<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${it.name}</span>
-<span style="font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">${it.valueText}</span>
-</button>
-</div>
-`)}
-</div>
+<div style="display: flex; flex-direction: column">${v.subs.map(itemRow)}</div>
 <button type="button" class="q" onClick=${v.addSub} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar assinatura</button>
 </section>
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h2 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Despesas do mês</h2>
+<h3 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Dívidas</h3>
+<div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.debtsTotal}</div>
+</div>
+${v.noMonthDebts && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">${v.noDebtsText}</p>`}
+<div style="display: flex; flex-direction: column">${v.monthDebts.map(itemRow)}</div>
+<button type="button" class="q" onClick=${v.addDebt} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar dívida</button>
+</section>
+<section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h3 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Despesas do mês</h3>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.extrasTotal}</div>
 </div>
 ${v.noExtras && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Nenhuma despesa avulsa neste mês.</p>`}
-<div style="display: flex; flex-direction: column">
-${v.extras.map((it) => html`
-<div style="display: flex; align-items: center; border-top: 1px solid #E1E8F0; opacity: ${it.opacity}">
-<button type="button" class="row" onClick=${it.edit} aria-label=${it.editLabel} style="flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px; border: 0; color: #10233A; font: inherit; font-size: 16px; text-align: left; cursor: pointer">
-<span style="min-width: 0; display: flex; flex-direction: column; gap: 2px">
-<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${it.name}</span>
-${it.hasNote && html`<span style="font-size: 13px; line-height: 1.35; color: #4B5F76">${it.note}</span>`}
-</span>
-<span style="font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">${it.valueText}</span>
-</button>
-</div>
-`)}
-</div>
+<div style="display: flex; flex-direction: column">${v.extras.map(itemRow)}</div>
 <button type="button" class="q" onClick=${v.addExtra} style="align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Adicionar despesa do mês</button>
 </section>
 </div>
+</section>
 
 <footer style="padding-top: 20px; border-top: 1px solid #DCE3EA; font-size: 13px; color: #4B5F76">Fôlego ${v.version}</footer>
 
@@ -711,7 +719,6 @@ ${v.isDebt && html`
 </fieldset>
 </div>
 <div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #6B2A08">${v.debtPreview}</div>
-${v.hasPaidHist && html`<div style="font-size: 14px; line-height: 1.45; color: #1D5A40">${v.paidHist}</div>`}
 </div>
 `}
 ${v.isIncome && html`
@@ -758,6 +765,7 @@ ${v.billOpts.map((o) => html`
 <div aria-live="polite" style="margin-top: 8px; font-size: 15px; font-weight: 600; color: #10233A">${v.billPreview}</div>
 </fieldset>
 `}
+${v.hasPaidHist && html`<div style="font-size: 14px; line-height: 1.45; color: #1D5A40">${v.paidHist}</div>`}
 ${v.hasError && html`<div role="alert" style="font-size: 15px; font-weight: 600; color: #A33B0B">${v.error}</div>`}
 <div style="display: flex; flex-wrap: wrap; gap: 10px">
 <button type="submit" style="flex: 1 1 140px; max-width: 260px; min-height: 48px; border: 0; border-radius: 2px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Salvar</button>
