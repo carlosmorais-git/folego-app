@@ -3,7 +3,7 @@ import { html, render, Component } from './vendor/htm-preact.js';
 const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const KEY = 'folego:v1';
 // Versão do app. Suba a cada publicação: correção 1.0.1, recurso novo 1.1.0, mudança que quebra backups 2.0.0.
-const VERSION = '2.1.0';
+const VERSION = '2.1.1';
 const KINDS = { fixed: 'Conta fixa', sub: 'Assinatura', debt: 'Dívida', extra: 'Despesa do mês', income: 'Renda extra' };
 const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente' };
 // Cor só quando informa: gastos em tons de tinta, laranja só para dívidas, verde para folga.
@@ -644,10 +644,10 @@ ${it.hasNote && html`<span style="font-size: 13px; line-height: 1.35; color: #4B
 
 ${v.open && html`
 <div style="position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 16px; overflow-y: auto; overscroll-behavior: contain; display: flex; background: rgba(16, 35, 58, 0.55)">
-<form role="dialog" aria-modal="true" aria-label=${v.formTitle} onSubmit=${v.save} onKeyDown=${v.formKey} style="box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 24px; border-radius: 2px; background: #FFFFFF; display: flex; flex-direction: column; gap: 18px">
+<form role="dialog" aria-modal="true" aria-label=${v.formTitle} onSubmit=${v.save} onKeyDown=${v.formKey} style="box-sizing: border-box; width: 100%; max-width: 760px; margin: auto; padding: 24px; border-radius: 2px; background: #FFFFFF; display: flex; flex-direction: column; gap: 18px">
 <h2 style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">${v.formTitle}</h2>
 ${v.isNew && html`
-<div role="group" aria-label="Tipo de gasto" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div role="group" aria-label="Tipo de gasto" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 8px">
 ${v.kinds.map((k) => html`
 <button type="button" aria-pressed=${k.on} onClick=${k.pick} style="min-height: 46px; padding: 10px 12px; border: 2px solid ${k.border}; border-radius: 2px; background: ${k.bg}; color: #10233A; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px">
 <span style="font-size: 15px; font-weight: 600">${k.label}</span>
@@ -663,61 +663,67 @@ ${v.names.map((k) => html`
 `)}
 </div>
 `}
-<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; gap: 18px 16px">
+<div style="flex: 2 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <label for="f-nome" style="font-size: 14px; font-weight: 600">Nome</label>
 <input class="field" id="f-nome" ref=${v.nameRef} type="text" autocomplete="off" value=${v.form.name} onInput=${v.setName} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px" />
 </div>
-<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <label for="f-valor" style="font-size: 14px; font-weight: 600">${v.valueLabel}</label>
 <input class="field" id="f-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value=${v.form.value} onInput=${v.setValue} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px" />
 </div>
-${v.isDebt && html`
-<div style="display: flex; flex-direction: column; gap: 16px">
-<fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Primeira parcela</legend>
-<div style="display: flex; gap: 8px">
-<select class="field" aria-label="Primeira parcela: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input class="field" aria-label="Primeira parcela: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
-</div>
-</fieldset>
-<fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Última parcela</legend>
-<div style="display: flex; gap: 8px">
-<select class="field" aria-label="Última parcela: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input class="field" aria-label="Última parcela: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
-</div>
-</fieldset>
-<div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #6B2A08">${v.debtPreview}</div>
-${v.hasPaidHist && html`<div style="font-size: 14px; line-height: 1.45; color: #1D5A40">${v.paidHist}</div>`}
-</div>
-`}
-${v.isIncome && html`
-<div style="display: flex; flex-direction: column; gap: 16px">
-<fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Primeiro mês</legend>
-<div style="display: flex; gap: 8px">
-<select class="field" aria-label="Primeiro mês: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input class="field" aria-label="Primeiro mês: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
-</div>
-</fieldset>
-<fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
-<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Último mês</legend>
-<div style="display: flex; gap: 8px">
-<select class="field" aria-label="Último mês: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
-<input class="field" aria-label="Último mês: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
-</div>
-</fieldset>
-<div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #0E4A3D">${v.incomePreview}</div>
-</div>
-`}
 ${v.isExtra && html`
-<fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
+<fieldset style="flex: 1 1 220px; margin: 0; padding: 0; border: 0; min-width: 0">
 <legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Mês da despesa</legend>
 <div style="display: flex; gap: 8px">
 <select class="field" aria-label="Mês da despesa: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
 <input class="field" aria-label="Mês da despesa: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
 </div>
 </fieldset>
+`}
+</div>
+${v.isDebt && html`
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<fieldset style="flex: 1 1 240px; margin: 0; padding: 0; border: 0; min-width: 0">
+<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Primeira parcela</legend>
+<div style="display: flex; gap: 8px">
+<select class="field" aria-label="Primeira parcela: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
+<input class="field" aria-label="Primeira parcela: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
+</div>
+</fieldset>
+<fieldset style="flex: 1 1 240px; margin: 0; padding: 0; border: 0; min-width: 0">
+<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Última parcela</legend>
+<div style="display: flex; gap: 8px">
+<select class="field" aria-label="Última parcela: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
+<input class="field" aria-label="Última parcela: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
+</div>
+</fieldset>
+</div>
+<div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #6B2A08">${v.debtPreview}</div>
+${v.hasPaidHist && html`<div style="font-size: 14px; line-height: 1.45; color: #1D5A40">${v.paidHist}</div>`}
+</div>
+`}
+${v.isIncome && html`
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<fieldset style="flex: 1 1 240px; margin: 0; padding: 0; border: 0; min-width: 0">
+<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Primeiro mês</legend>
+<div style="display: flex; gap: 8px">
+<select class="field" aria-label="Primeiro mês: mês" value=${v.form.sm} onChange=${v.setSm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
+<input class="field" aria-label="Primeiro mês: ano" type="number" min="2000" max="2100" value=${v.form.sy} onInput=${v.setSy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
+</div>
+</fieldset>
+<fieldset style="flex: 1 1 240px; margin: 0; padding: 0; border: 0; min-width: 0">
+<legend style="padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600">Último mês</legend>
+<div style="display: flex; gap: 8px">
+<select class="field" aria-label="Último mês: mês" value=${v.form.em} onChange=${v.setEm} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 1 1 0; min-width: 0; padding: 0 8px"><option value="0">janeiro</option><option value="1">fevereiro</option><option value="2">março</option><option value="3">abril</option><option value="4">maio</option><option value="5">junho</option><option value="6">julho</option><option value="7">agosto</option><option value="8">setembro</option><option value="9">outubro</option><option value="10">novembro</option><option value="11">dezembro</option></select>
+<input class="field" aria-label="Último mês: ano" type="number" min="2000" max="2100" value=${v.form.ey} onInput=${v.setEy} style="box-sizing: border-box; width: 100%; height: 48px; padding: 0 14px; border-radius: 2px; background: #FFFFFF; color: #10233A; font: inherit; font-size: 16px; flex: 0 0 88px; width: 88px" />
+</div>
+</fieldset>
+</div>
+<div aria-live="polite" style="font-size: 15px; font-weight: 600; color: #0E4A3D">${v.incomePreview}</div>
+</div>
 `}
 ${v.isExtra && v.hasBillOpts && html`
 <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
@@ -740,9 +746,9 @@ ${v.billOpts.map((o) => html`
 `}
 ${v.hasError && html`<div role="alert" style="font-size: 15px; font-weight: 600; color: #A33B0B">${v.error}</div>`}
 <div style="display: flex; flex-wrap: wrap; gap: 10px">
-<button type="submit" style="flex: 1 1 140px; min-height: 48px; border: 0; border-radius: 2px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Salvar</button>
+<button type="submit" style="flex: 1 1 140px; max-width: 260px; min-height: 48px; border: 0; border-radius: 2px; background: #1F5EDB; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer">Salvar</button>
 <button type="button" onClick=${v.close} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px">Cancelar</button>
-${v.isEdit && html`<button type="button" onClick=${v.remove} style="min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px; color: #A33B0B">Excluir</button>`}
+${v.isEdit && html`<button type="button" onClick=${v.remove} style="margin-left: auto; min-height: 44px; padding: 0 14px; border: 1px solid #B9C7D6; border-radius: 2px; background: #FFFFFF; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 48px; color: #A33B0B">Excluir</button>`}
 </div>
 </form>
 </div>
