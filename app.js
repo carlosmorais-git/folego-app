@@ -3,7 +3,7 @@ import { html, render, Component } from './vendor/htm-preact.js';
 const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const KEY = 'folego:v1';
 // Versão do app. Suba a cada publicação: correção 1.0.1, recurso novo 1.1.0, mudança que quebra backups 2.0.0.
-const VERSION = '2.3.0';
+const VERSION = '2.3.1';
 const KINDS = { fixed: 'Conta fixa', sub: 'Assinatura', debt: 'Dívida', extra: 'Despesa do mês', income: 'Renda extra' };
 const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente' };
 // Cor só quando informa: gastos em tons de tinta, laranja só para dívidas, verde para folga.
@@ -609,10 +609,10 @@ ${v.breakdown.map((b) => html`
 </div>
 </section>
 
-<section aria-labelledby="contas-mes" style="padding-top: 32px; border-top: 1px solid #DCE3EA; display: flex; flex-direction: column; gap: 24px">
+<section aria-labelledby="contas-mes" style="padding-top: 32px; border-top: 1px solid #DCE3EA; display: flex; flex-direction: column; gap: 40px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px">
 <div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
-<h2 id="contas-mes" style="margin: 0; font-weight: 700; font-size: 22px; line-height: 1.2">${v.payTitle}</h2>
+<h2 id="contas-mes" style="margin: 0; font-weight: 700; font-stretch: 112%; font-size: 28px; line-height: 1.15; letter-spacing: -0.01em">${v.payTitle}</h2>
 <div aria-live="polite" style="font-size: 15px; line-height: 1.45; color: #4B5F76; font-variant-numeric: tabular-nums">${v.payStatus}</div>
 </div>
 ${v.hasPayAll && html`<button type="button" class="q" onClick=${v.payAll} style="min-height: 48px; padding: 0 16px; border: 1px solid #B9C7D6; border-radius: 2px; color: #17407E; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Marcar todas como pagas</button>`}
@@ -620,7 +620,7 @@ ${v.hasPayAll && html`<button type="button" class="q" onClick=${v.payAll} style=
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 32px 48px; align-items: start">
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h3 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Contas fixas</h3>
+<h3 style="margin: 0; font-weight: 700; font-size: 18px; line-height: 1.2">Contas fixas</h3>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.fixedTotal}</div>
 </div>
 ${v.noFixed && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Aluguel, energia, internet: o que chega todo mês.</p>`}
@@ -629,7 +629,7 @@ ${v.noFixed && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-h
 </section>
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h3 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Assinaturas</h3>
+<h3 style="margin: 0; font-weight: 700; font-size: 18px; line-height: 1.2">Assinaturas</h3>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.subsTotal}</div>
 </div>
 <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4B5F76">Desmarque uma para ver quanto sobraria sem ela.</p>
@@ -639,7 +639,7 @@ ${v.noSubs && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-he
 </section>
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h3 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Dívidas</h3>
+<h3 style="margin: 0; font-weight: 700; font-size: 18px; line-height: 1.2">Dívidas</h3>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.debtsTotal}</div>
 </div>
 ${v.noMonthDebts && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">${v.noDebtsText}</p>`}
@@ -648,7 +648,7 @@ ${v.noMonthDebts && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; l
 </section>
 <section style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h3 style="margin: 0; font-weight: 700; font-size: 20px; line-height: 1.2">Despesas do mês</h3>
+<h3 style="margin: 0; font-weight: 700; font-size: 18px; line-height: 1.2">Despesas do mês</h3>
 <div style="font-size: 15px; color: #4B5F76; font-variant-numeric: tabular-nums">${v.extrasTotal}</div>
 </div>
 ${v.noExtras && html`<p style="margin: 0; padding: 8px 0; font-size: 15px; line-height: 1.45; color: #4B5F76">Nenhuma despesa avulsa neste mês.</p>`}
