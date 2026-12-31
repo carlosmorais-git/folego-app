@@ -3,7 +3,7 @@ import { html, render, Component } from './vendor/htm-preact.js';
 const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const KEY = 'folego:v1';
 // Versão do app. Suba a cada publicação: correção 1.0.1, recurso novo 1.1.0, mudança que quebra backups 2.0.0.
-const VERSION = '2.1.1';
+const VERSION = '2.2.0';
 const KINDS = { fixed: 'Conta fixa', sub: 'Assinatura', debt: 'Dívida', extra: 'Despesa do mês', income: 'Renda extra' };
 const HINT = { fixed: 'Todo mês: aluguel, luz, internet', sub: 'Renova sozinha: streaming, academia', debt: 'Parcelas com fim: cartão, empréstimo', extra: 'Só em um mês: IPVA, presente' };
 // Cor só quando informa: gastos em tons de tinta, laranja só para dívidas, verde para folga.
@@ -54,8 +54,11 @@ const keepPaid = (paid, start, end) => {
   });
   return Object.keys(out).length ? out : null;
 };
-// Despesa do mês pode ser uma fatura que já inclui assinaturas e parcelas cadastradas: elas não contam duas vezes.
-const inBill = (e, items) => items.filter((y) => (e.less || []).includes(y.id) && (y.kind === 'sub' || y.kind === 'debt' && y.start <= e.month && y.end >= e.month));
+// Despesa do mês pode ser uma fatura que já inclui gastos cadastrados: eles não contam duas vezes.
+// Valem contas fixas, assinaturas, parcelas ativas no mês e outras despesas do mesmo mês.
+const billable = (y, m) => y.kind === 'fixed' || y.kind === 'sub' || y.kind === 'debt' && y.start <= m && y.end >= m || y.kind === 'extra' && y.month === m;
+const inBill = (e, items) => items.filter((y) => y.id !== e.id && (e.less || []).includes(y.id) && billable(y, e.month));
+const BILL_TABS = [['fixed', 'Contas fixas'], ['sub', 'Assinaturas'], ['debt', 'Parcelas'], ['extra', 'Despesas do mês']];
 const net = (e, items) => Math.max(0, e.value - inBill(e, items).reduce((t, y) => t + y.value, 0));
 // Lê um arquivo exportado e só deixa passar o que o app entende.
 const readBackup = (text) => {
@@ -180,7 +183,7 @@ class App extends Component {
     else if ((span || f.kind === 'extra') && badYear(f.sy) || span && badYear(f.ey)) error = 'Confira o ano, com quatro números.';
     else if (span && end < start) error = f.kind === 'debt' ? 'A última parcela não pode vir antes da primeira.' : 'O último mês não pode vir antes do primeiro.';
     const items = this.state.data.items, old = items.find((x) => x.id === f.id);
-    const less = f.kind === 'extra' ? inBill({ less: f.less, month: start }, items) : [];
+    const less = f.kind === 'extra' ? inBill({ id: f.id, less: f.less, month: start }, items) : [];
     if (!error && less.reduce((t, y) => t + y.value, 0) > value) error = 'O que você marcou passa do valor da despesa.';
     if (error) return this.setState({ error });
     const it = { id: f.id || 'i' + Date.now(), kind: f.kind, name, value, on: old ? old.on : true };
@@ -282,8 +285,11 @@ class App extends Component {
     const f = form || { name: '', value: '', sm: '0', sy: '', em: '0', ey: '' };
     const n = Number(f.ey) * 12 + Number(f.em) - Number(f.sy) * 12 - Number(f.sm) + 1, v = parse(f.value);
     const fm = Number(f.sy) * 12 + Number(f.sm), fless = f.less || [];
-    const billOpts = f.kind !== 'extra' ? [] : items.filter((y) => y.kind === 'sub' || y.kind === 'debt' && y.start <= fm && y.end >= fm);
-    const billLess = billOpts.filter((y) => fless.includes(y.id)).reduce((t, y) => t + y.value, 0);
+    // Outra fatura fica de fora da lista, para uma não incluir a outra.
+    const billOpts = f.kind !== 'extra' ? [] : items.filter((y) => y.id !== f.id && billable(y, fm) && !(y.kind === 'extra' && y.less));
+    const billOn = billOpts.filter((y) => fless.includes(y.id)), billLess = billOn.reduce((t, y) => t + y.value, 0);
+    const tabs = BILL_TABS.filter((t) => billOpts.some((y) => y.kind === t[0]));
+    const tab = (tabs.find((t) => t[0] === f.billTab) || tabs.find((t) => billOn.some((y) => y.kind === t[0])) || tabs[0] || [''])[0];
     const editing = f.id ? items.find((x) => x.id === f.id) : null, hist = editing && editing.kind === 'debt' && editing.paid ? editing.paid : {};
     const histText = Object.keys(hist).sort((a, b) => a - b).map((k) => mShort(Number(k)) + ' em ' + dmy(hist[k]));
 
@@ -335,9 +341,13 @@ class App extends Component {
       formTitle: f.id ? 'Editar ' + KINDS[f.kind].toLowerCase() : f.kind === 'income' ? 'Adicionar renda extra' : 'Adicionar gasto',
       kinds: Object.keys(KINDS).filter((k) => k !== 'income').map((k) => ({ label: KINDS[k], hint: HINT[k], on: f.kind === k, border: f.kind === k ? '#1F5EDB' : '#B9C7D6', bg: f.kind === k ? '#E4EDFB' : '#FFFFFF', pick: () => this.setState({ error: '', form: Object.assign({}, f, { kind: k }) }) })),
       valueLabel: f.kind === 'debt' ? 'Valor da parcela (R$)' : f.kind === 'extra' ? 'Valor (R$)' : 'Valor por mês (R$)',
-      hasBillOpts: billOpts.length > 0,
-      billOpts: billOpts.map((y) => ({ name: y.name, kindText: y.kind === 'sub' ? 'Assinatura' : 'Parcela', valueText: brl(y.value), on: fless.includes(y.id), toggle: () => this.toggleLess(y.id) })),
-      billPreview: !billLess ? '' : billLess > v ? 'O que você marcou passa do valor da despesa.' : 'Entra ' + brl(v - billLess) + ' como despesa do mês.',
+      hasBillOpts: billOpts.length > 0, hasBillTabs: tabs.length > 1,
+      billTabs: tabs.map((t) => { const k = billOn.filter((y) => y.kind === t[0]).length, on = t[0] === tab;
+        return { label: t[1] + (k ? ' (' + k + ')' : ''), on, border: on ? '#1F5EDB' : '#B9C7D6', bg: on ? '#E4EDFB' : '#FFFFFF',
+          pick: () => this.setState({ form: Object.assign({}, f, { billTab: t[0] }) }) }; }),
+      billOpts: billOpts.filter((y) => y.kind === tab).map((y) => ({ name: y.name, valueText: brl(y.value), on: fless.includes(y.id), toggle: () => this.toggleLess(y.id) })),
+      billPreview: !billLess ? '' : (billOn.length === 1 ? '1 item marcado, ' : billOn.length + ' itens marcados, ') + brl(billLess) + '. '
+        + (billLess > v ? 'Passa do valor da despesa.' : 'Entra ' + brl(v - billLess) + ' como despesa do mês.'),
       hasPaidHist: histText.length > 0, paidHist: 'Pagas: ' + histText.join(', ') + '.',
       debtPreview: n > 0 && n < 1200 ? n + (n === 1 ? ' parcela' : ' parcelas') + (v ? ', ' + brl(n * v) + ' no total' : '') : 'A última parcela não pode vir antes da primeira.',
       nameRef: this.nameRef, setName: this.field('name'), setValue: this.field('value'), setSm: this.setStart('sm'), setSy: this.setStart('sy'), setEm: this.field('em'), setEy: this.field('ey'),
@@ -729,14 +739,18 @@ ${v.isExtra && v.hasBillOpts && html`
 <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0">
 <legend style="padding: 0; margin-bottom: 4px; font-size: 14px; font-weight: 600">Se for fatura de cartão, o que ela já inclui?</legend>
 <p style="margin: 0 0 8px; font-size: 13px; line-height: 1.4; color: #4B5F76">Opcional. Marque o que já está cadastrado, para não contar duas vezes.</p>
+${v.hasBillTabs && html`
+<div role="group" aria-label="Tipo de gasto na fatura" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px">
+${v.billTabs.map((t) => html`
+<button type="button" aria-pressed=${t.on} onClick=${t.pick} style="min-height: 44px; padding: 0 12px; border: 2px solid ${t.border}; border-radius: 2px; background: ${t.bg}; color: #10233A; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">${t.label}</button>
+`)}
+</div>
+`}
 <div style="display: flex; flex-direction: column; max-height: 232px; overflow-y: auto; border-top: 1px solid #E1E8F0">
 ${v.billOpts.map((o) => html`
 <label style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px; border-bottom: 1px solid #E1E8F0; cursor: pointer">
 <input type="checkbox" checked=${o.on} onChange=${o.toggle} style="flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #1F5EDB" />
-<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column">
-<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px">${o.name}</span>
-<span style="font-size: 12px; color: #4B5F76">${o.kindText}</span>
-</span>
+<span style="flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px">${o.name}</span>
 <span style="font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap">${o.valueText}</span>
 </label>
 `)}
